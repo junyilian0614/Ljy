@@ -1,5 +1,14 @@
 import { createContext } from "react";
 
+// Force a full page reload when this module changes via HMR.
+// createContext() produces a new reference on every hot replacement, which
+// causes the LanguageProvider and useLanguage to reference different contexts
+// (one old, one new), making the hook see null and throwing the
+// "must be used within LanguageProvider" error.
+if (import.meta.hot) {
+  import.meta.hot.decline();
+}
+
 export type Lang = "en" | "zh";
 
 export const translations = {
