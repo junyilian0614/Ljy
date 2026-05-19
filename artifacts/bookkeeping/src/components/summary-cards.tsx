@@ -2,9 +2,11 @@ import { useGetSummary } from "@workspace/api-client-react";
 import { formatCurrency } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowDownRight, ArrowUpRight, Wallet } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 export function SummaryCards() {
   const { data: summary, isLoading } = useGetSummary();
+  const t = useT();
 
   if (isLoading) {
     return (
@@ -31,7 +33,7 @@ export function SummaryCards() {
         <div className="relative">
           <p className="text-sm font-medium text-muted-foreground flex items-center mb-2">
             <span className="w-2 h-2 rounded-full bg-income/50 mr-2"></span>
-            Total Income
+            {t.totalIncome}
           </p>
           <p className="text-3xl font-serif text-foreground">
             {formatCurrency(summary?.totalIncome || 0)}
@@ -46,7 +48,7 @@ export function SummaryCards() {
         <div className="relative">
           <p className="text-sm font-medium text-muted-foreground flex items-center mb-2">
             <span className="w-2 h-2 rounded-full bg-expense/50 mr-2"></span>
-            Total Expenses
+            {t.totalExpenses}
           </p>
           <p className="text-3xl font-serif text-foreground">
             {formatCurrency(summary?.totalExpenses || 0)}
@@ -60,13 +62,13 @@ export function SummaryCards() {
         </div>
         <div className="relative">
           <p className="text-sm font-medium text-muted-foreground flex items-center mb-2">
-            Profit
+            {t.profit}
           </p>
           <p className={`text-3xl font-serif ${isProfitPositive ? 'text-income' : 'text-expense'}`}>
             {formatCurrency(summary?.profit || 0)}
           </p>
           <p className="text-xs text-muted-foreground mt-2">
-            {summary?.transactionCount || 0} records
+            {summary?.transactionCount || 0} {t.records}
           </p>
         </div>
       </div>

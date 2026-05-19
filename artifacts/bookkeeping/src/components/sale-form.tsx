@@ -9,10 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { useT } from "@/lib/i18n";
 
 const saleSchema = z.object({
-  quantity: z.coerce.number().int().min(1, "Must be at least 1"),
-  date: z.string().min(1, "Date is required"),
+  quantity: z.coerce.number().int().min(1),
+  date: z.string().min(1),
 });
 
 type SaleFormValues = z.infer<typeof saleSchema>;
@@ -27,7 +28,8 @@ export function SaleForm({ product, onSuccess, onCancel }: SaleFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const recordSale = useRecordSale();
-  
+  const t = useT();
+
   const form = useForm<SaleFormValues>({
     resolver: zodResolver(saleSchema),
     defaultValues: {
@@ -41,7 +43,7 @@ export function SaleForm({ product, onSuccess, onCancel }: SaleFormProps) {
 
   const onSubmit = (data: SaleFormValues) => {
     if (data.quantity > product.stockQuantity) {
-      form.setError("quantity", { message: "Exceeds available stock" });
+      form.setError("quantity", { message: t.exceedsStock });
       return;
     }
 
@@ -52,11 +54,11 @@ export function SaleForm({ product, onSuccess, onCancel }: SaleFormProps) {
           queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
           queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetSummaryQueryKey() });
-          toast({ title: "Sale recorded successfully" });
+          toast({ title: t.saleRecorded });
           onSuccess();
         },
         onError: () => {
-          toast({ title: "Failed to record sale", variant: "destructive" });
+          toast({ title: t.failedSale, variant: "destructive" });
         }
       }
     );
@@ -72,22 +74,22 @@ export function SaleForm({ product, onSuccess, onCancel }: SaleFormProps) {
           name="quantity"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Quantity</FormLabel>
+              <FormLabel>{t.quantityLabel}</FormLabel>
               <FormControl>
                 <Input type="number" step="1" {...field} data-testid="input-sale-quantity" />
               </FormControl>
-              <FormDescription>Available stock: {product.stockQuantity}</FormDescription>
+              <FormDescription>{t.availableStock(product.stockQuantity)}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={form.control}
           name="date"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Date</FormLabel>
+              <FormLabel>{t.date}</FormLabel>
               <FormControl>
                 <Input type="date" {...field} data-testid="input-sale-date" />
               </FormControl>
@@ -97,16 +99,16 @@ export function SaleForm({ product, onSuccess, onCancel }: SaleFormProps) {
         />
 
         <div className="bg-muted/50 p-4 rounded-md flex justify-between items-center text-sm border">
-          <span className="text-muted-foreground">Total Sale Amount</span>
+          <span className="text-muted-foreground">{t.totalSaleAmount}</span>
           <span className="font-medium text-lg text-income">NZ${totalSale.toFixed(2)}</span>
         </div>
 
         <div className="flex justify-end gap-2 pt-4">
           <Button type="button" variant="outline" onClick={onCancel} disabled={isPending} data-testid="button-cancel-sale">
-            Cancel
+            {t.cancel}
           </Button>
           <Button type="submit" disabled={isPending} data-testid="button-confirm-sale">
-            {isPending ? "Recording..." : "Record Sale"}
+            {isPending ? t.recording : t.recordSale}
           </Button>
         </div>
       </form>

@@ -18,12 +18,14 @@ import { useState } from "react";
 import { ProductForm } from "./product-form";
 import { SaleForm } from "./sale-form";
 import { useToast } from "@/hooks/use-toast";
+import { useT } from "@/lib/i18n";
 
 export function ProductList() {
   const { data: products, isLoading } = useListProducts();
   const deleteProduct = useDeleteProduct();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const t = useT();
 
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [sellingProduct, setSellingProduct] = useState<Product | null>(null);
@@ -42,7 +44,7 @@ export function ProductList() {
   if (!products || products.length === 0) {
     return (
       <div className="text-center py-12 bg-card rounded-lg border border-dashed">
-        <p className="text-muted-foreground">No products found. Add one to get started.</p>
+        <p className="text-muted-foreground">{t.noProducts}</p>
       </div>
     );
   }
@@ -54,11 +56,11 @@ export function ProductList() {
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
-          toast({ title: "Product deleted" });
+          toast({ title: t.productDeleted });
           setDeletingProduct(null);
         },
         onError: () => {
-          toast({ title: "Failed to delete product", variant: "destructive" });
+          toast({ title: t.failedDeleteProduct, variant: "destructive" });
         }
       }
     );
@@ -70,25 +72,24 @@ export function ProductList() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>SKU</TableHead>
-              <TableHead className="text-right">Cost (RMB)</TableHead>
-              <TableHead className="text-right">Cost (NZD)</TableHead>
-              <TableHead className="text-right">Price (NZD)</TableHead>
-              <TableHead className="text-right">Stock</TableHead>
-              <TableHead className="text-right">Profit/Unit</TableHead>
-              <TableHead className="text-right">Margin</TableHead>
-              <TableHead className="text-right w-[150px]">Actions</TableHead>
+              <TableHead>{t.colName}</TableHead>
+              <TableHead>{t.colSku}</TableHead>
+              <TableHead className="text-right">{t.colCostRmb}</TableHead>
+              <TableHead className="text-right">{t.colCostNzd}</TableHead>
+              <TableHead className="text-right">{t.colPriceNzd}</TableHead>
+              <TableHead className="text-right">{t.colStock}</TableHead>
+              <TableHead className="text-right">{t.colProfitUnit}</TableHead>
+              <TableHead className="text-right">{t.colMargin}</TableHead>
+              <TableHead className="text-right w-[150px]">{t.colActions}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {products.map((product) => {
               const isLowStock = product.stockQuantity <= 5;
-              const marginClass = 
-                product.profitMargin < 0 ? "text-destructive font-medium" : 
-                product.profitMargin < 10 ? "text-amber-500 font-medium" : 
+              const marginClass =
+                product.profitMargin < 0 ? "text-destructive font-medium" :
+                product.profitMargin < 10 ? "text-amber-500 font-medium" :
                 "text-income font-medium";
-              
               const profitClass = product.profitPerUnit < 0 ? "text-destructive font-medium" : "text-income font-medium";
 
               return (
@@ -100,9 +101,7 @@ export function ProductList() {
                   <TableCell className="text-right tabular-nums">NZ${product.sellingPrice.toFixed(2)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
-                      {isLowStock && (
-                        <AlertCircle className="w-4 h-4 text-destructive" />
-                      )}
+                      {isLowStock && <AlertCircle className="w-4 h-4 text-destructive" />}
                       <span className={`tabular-nums ${isLowStock ? 'text-destructive font-bold' : ''}`}>
                         {product.stockQuantity}
                       </span>
@@ -116,32 +115,32 @@ export function ProductList() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10"
                         onClick={() => setSellingProduct(product)}
-                        title="Record Sale"
+                        title={t.recordSale}
                         data-testid={`btn-sell-${product.id}`}
                       >
                         <ShoppingCart className="h-4 w-4" />
                       </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         className="h-8 w-8"
                         onClick={() => setEditingProduct(product)}
-                        title="Edit"
+                        title={t.editProduct}
                         data-testid={`btn-edit-${product.id}`}
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={() => setDeletingProduct(product)}
-                        title="Delete"
+                        title={t.delete}
                         data-testid={`btn-delete-${product.id}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -155,51 +154,52 @@ export function ProductList() {
         </Table>
       </div>
 
-      {/* Edit Dialog */}
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>Edit Product</DialogTitle>
+            <DialogTitle>{t.editProduct}</DialogTitle>
           </DialogHeader>
           {editingProduct && (
-            <ProductForm 
-              product={editingProduct} 
-              onSuccess={() => setEditingProduct(null)} 
-              onCancel={() => setEditingProduct(null)} 
+            <ProductForm
+              product={editingProduct}
+              onSuccess={() => setEditingProduct(null)}
+              onCancel={() => setEditingProduct(null)}
             />
           )}
         </DialogContent>
       </Dialog>
 
-      {/* Sale Dialog */}
       <Dialog open={!!sellingProduct} onOpenChange={(open) => !open && setSellingProduct(null)}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle>Record Sale: {sellingProduct?.name}</DialogTitle>
+            <DialogTitle>{sellingProduct ? t.recordSaleTitle(sellingProduct.name) : ""}</DialogTitle>
           </DialogHeader>
           {sellingProduct && (
-            <SaleForm 
-              product={sellingProduct} 
-              onSuccess={() => setSellingProduct(null)} 
-              onCancel={() => setSellingProduct(null)} 
+            <SaleForm
+              product={sellingProduct}
+              onSuccess={() => setSellingProduct(null)}
+              onCancel={() => setSellingProduct(null)}
             />
           )}
         </DialogContent>
       </Dialog>
 
-      {/* Delete Alert */}
       <AlertDialog open={!!deletingProduct} onOpenChange={(open) => !open && setDeletingProduct(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle>{t.deleteProductTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the product "{deletingProduct?.name}". This action cannot be undone.
+              {deletingProduct ? t.deleteProductDesc(deletingProduct.name) : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={deleteProduct.isPending}>
-              {deleteProduct.isPending ? "Deleting..." : "Delete"}
+            <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteProduct.isPending}
+            >
+              {deleteProduct.isPending ? t.deleting : t.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

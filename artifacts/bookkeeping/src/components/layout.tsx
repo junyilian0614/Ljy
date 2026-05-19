@@ -1,8 +1,11 @@
 import { Link, useLocation } from "wouter";
 import { Package, LayoutDashboard } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { lang, setLang, t } = useLanguage();
 
   return (
     <div className="min-h-[100dvh] bg-background text-foreground pb-12">
@@ -14,41 +17,53 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 🐾
               </div>
               <div className="hidden sm:block">
-                <h1 className="font-serif text-lg font-semibold leading-tight">Spoiled Paws Manager</h1>
-                <p className="text-xs text-muted-foreground leading-tight">Smart Pet Business System</p>
+                <h1 className="font-serif text-lg font-semibold leading-tight">{t.appName}</h1>
+                <p className="text-xs text-muted-foreground leading-tight">{t.appSubtitle}</p>
               </div>
             </div>
-            
+
             <nav className="flex items-center gap-1">
               <Link
                 href="/"
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                  location === "/" 
-                    ? "bg-primary/15 text-primary" 
+                  location === "/"
+                    ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
                 data-testid="nav-dashboard"
               >
                 <LayoutDashboard className="w-4 h-4" />
-                Dashboard
+                {t.navDashboard}
               </Link>
               <Link
                 href="/inventory"
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                  location === "/inventory" 
-                    ? "bg-primary/15 text-primary" 
+                  location === "/inventory"
+                    ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
                 data-testid="nav-inventory"
               >
                 <Package className="w-4 h-4" />
-                Inventory
+                {t.navInventory}
               </Link>
             </nav>
           </div>
-          <div className="text-xs text-muted-foreground hidden md:flex items-center gap-1.5">
-            <span className="text-base">🐾</span>
-            Smart Pet Business System
+
+          <div className="flex items-center gap-3">
+            <div className="text-xs text-muted-foreground hidden md:flex items-center gap-1.5">
+              <span className="text-base">🐾</span>
+              {t.appSubtitle}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLang(lang === "en" ? "zh" : "en")}
+              className="text-xs font-medium h-8 px-3 rounded-lg border-border/60"
+              data-testid="button-lang-toggle"
+            >
+              {lang === "en" ? "中文" : "EN"}
+            </Button>
           </div>
         </div>
       </header>

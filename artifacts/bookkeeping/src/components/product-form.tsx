@@ -8,14 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
+import { useT } from "@/lib/i18n";
 
 const productSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  sku: z.string().min(1, "SKU is required"),
-  costRmb: z.coerce.number().min(0.01, "Must be > 0"),
-  exchangeRate: z.coerce.number().min(0.01, "Must be > 0"),
-  sellingPrice: z.coerce.number().min(0, "Must be >= 0"),
-  stockQuantity: z.coerce.number().int().min(0, "Must be >= 0"),
+  name: z.string().min(1),
+  sku: z.string().min(1),
+  costRmb: z.coerce.number().min(0.01),
+  exchangeRate: z.coerce.number().min(0.01),
+  sellingPrice: z.coerce.number().min(0),
+  stockQuantity: z.coerce.number().int().min(0),
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -31,7 +32,8 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
   const queryClient = useQueryClient();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
-  
+  const t = useT();
+
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: product ? {
@@ -66,11 +68,11 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
         {
           onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
-            toast({ title: "Product updated" });
+            toast({ title: t.productUpdated });
             onSuccess();
           },
           onError: () => {
-            toast({ title: "Failed to update product", variant: "destructive" });
+            toast({ title: t.failedUpdateProduct, variant: "destructive" });
           }
         }
       );
@@ -80,11 +82,11 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
         {
           onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
-            toast({ title: "Product created" });
+            toast({ title: t.productCreated });
             onSuccess();
           },
           onError: () => {
-            toast({ title: "Failed to create product", variant: "destructive" });
+            toast({ title: t.failedCreateProduct, variant: "destructive" });
           }
         }
       );
@@ -102,7 +104,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Name</FormLabel>
+                <FormLabel>{t.nameLabel}</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g. Widget" {...field} data-testid="input-product-name" />
                 </FormControl>
@@ -115,7 +117,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             name="sku"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>SKU</FormLabel>
+                <FormLabel>{t.skuLabel}</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g. WDG-01" {...field} data-testid="input-product-sku" />
                 </FormControl>
@@ -131,7 +133,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             name="costRmb"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Cost (RMB)</FormLabel>
+                <FormLabel>{t.costRmbLabel}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.01" {...field} data-testid="input-product-costrmb" />
                 </FormControl>
@@ -144,7 +146,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             name="exchangeRate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Exchange Rate</FormLabel>
+                <FormLabel>{t.exchangeRateLabel}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.0001" {...field} data-testid="input-product-exchangerate" />
                 </FormControl>
@@ -160,7 +162,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             name="sellingPrice"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Selling Price (NZD)</FormLabel>
+                <FormLabel>{t.sellingPriceLabel}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.01" {...field} data-testid="input-product-sellingprice" />
                 </FormControl>
@@ -173,7 +175,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             name="stockQuantity"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Initial Stock</FormLabel>
+                <FormLabel>{t.initialStockLabel}</FormLabel>
                 <FormControl>
                   <Input type="number" step="1" {...field} data-testid="input-product-stock" />
                 </FormControl>
@@ -185,17 +187,17 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
 
         <div className="bg-muted/50 p-4 rounded-md space-y-2 text-sm border">
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Cost (NZD)</span>
+            <span className="text-muted-foreground">{t.costNzdLabel}</span>
             <span className="font-medium">NZ${costNzd.toFixed(2)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Profit/Unit</span>
+            <span className="text-muted-foreground">{t.profitUnitLabel}</span>
             <span className={`font-medium ${profitUnit < 0 ? 'text-destructive' : 'text-income'}`}>
               {profitUnit < 0 ? "-" : ""}NZ${Math.abs(profitUnit).toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Margin</span>
+            <span className="text-muted-foreground">{t.marginLabel}</span>
             <span className={`font-medium ${margin < 0 ? 'text-destructive' : margin < 10 ? 'text-amber-500' : 'text-income'}`}>
               {margin.toFixed(1)}%
             </span>
@@ -204,10 +206,10 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
 
         <div className="flex justify-end gap-2 pt-4">
           <Button type="button" variant="outline" onClick={onCancel} disabled={isPending} data-testid="button-cancel-product">
-            Cancel
+            {t.cancel}
           </Button>
           <Button type="submit" disabled={isPending} data-testid="button-save-product">
-            {isPending ? "Saving..." : "Save Product"}
+            {isPending ? t.saving : t.saveProduct}
           </Button>
         </div>
       </form>

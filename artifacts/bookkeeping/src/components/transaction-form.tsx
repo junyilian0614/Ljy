@@ -16,31 +16,31 @@ import {
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  useCreateTransaction, 
-  getListTransactionsQueryKey, 
+import {
+  useCreateTransaction,
+  getListTransactionsQueryKey,
   getGetSummaryQueryKey,
-  TransactionInputType 
+  TransactionInputType
 } from "@workspace/api-client-react";
 import { CalendarIcon, Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const formSchema = z.object({
   type: z.enum(["income", "expense"] as const),
   amount: z.coerce.number().positive("Amount must be greater than 0"),
-  description: z.string().min(2, "Description must be at least 2 characters").max(100),
-  category: z.string().min(2, "Category must be at least 2 characters").max(50),
-  date: z.date({
-    required_error: "A date is required",
-  }),
+  description: z.string().min(2).max(100),
+  category: z.string().min(2).max(50),
+  date: z.date({ required_error: "A date is required" }),
 });
 
 export function TransactionForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createTransaction = useCreateTransaction();
+  const t = useT();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -55,7 +55,7 @@ export function TransactionForm() {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     createTransaction.mutate(
-      { 
+      {
         data: {
           type: values.type as TransactionInputType,
           amount: values.amount,
@@ -66,28 +66,13 @@ export function TransactionForm() {
       },
       {
         onSuccess: () => {
-          form.reset({
-            type: "expense",
-            amount: 0, // form resets nicely this way
-            description: "",
-            category: "",
-            date: new Date(),
-          });
-          
-          toast({
-            title: "Transaction added",
-            description: "Your transaction has been recorded successfully.",
-          });
-          
+          form.reset({ type: "expense", amount: 0, description: "", category: "", date: new Date() });
+          toast({ title: t.transactionAdded, description: t.transactionAddedDesc });
           queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetSummaryQueryKey() });
         },
         onError: () => {
-          toast({
-            title: "Error",
-            description: "Failed to add transaction. Please try again.",
-            variant: "destructive",
-          });
+          toast({ title: t.transactionError, description: t.transactionErrorDesc, variant: "destructive" });
         }
       }
     );
@@ -95,8 +80,8 @@ export function TransactionForm() {
 
   return (
     <div className="bg-card border border-border/50 shadow-sm rounded-xl p-6">
-      <h2 className="text-xl font-serif text-foreground mb-6">Record Entry</h2>
-      
+      <h2 className="text-xl font-serif text-foreground mb-6">{t.recordEntry}</h2>
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <FormField
@@ -104,7 +89,7 @@ export function TransactionForm() {
             name="type"
             render={({ field }) => (
               <FormItem className="space-y-3">
-                <FormLabel>Type</FormLabel>
+                <FormLabel>{t.type}</FormLabel>
                 <FormControl>
                   <RadioGroup
                     onValueChange={field.onChange}
@@ -116,7 +101,7 @@ export function TransactionForm() {
                         <RadioGroupItem value="expense" />
                       </FormControl>
                       <FormLabel className="font-normal cursor-pointer w-full text-sm">
-                        Expense
+                        {t.expense}
                       </FormLabel>
                     </FormItem>
                     <FormItem className="flex items-center space-x-3 space-y-0 border rounded-lg p-3 cursor-pointer hover:bg-muted/50 transition-colors w-full">
@@ -124,7 +109,7 @@ export function TransactionForm() {
                         <RadioGroupItem value="income" />
                       </FormControl>
                       <FormLabel className="font-normal cursor-pointer w-full text-sm">
-                        Income
+                        {t.income}
                       </FormLabel>
                     </FormItem>
                   </RadioGroup>
@@ -140,7 +125,7 @@ export function TransactionForm() {
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  <FormLabel>{t.amount}</FormLabel>
                   <FormControl>
                     <div className="relative">
                       <span className="absolute left-3 top-2.5 text-muted-foreground">$</span>
@@ -157,22 +142,15 @@ export function TransactionForm() {
               name="date"
               render={({ field }) => (
                 <FormItem className="flex flex-col justify-end">
-                  <FormLabel className="mb-2">Date</FormLabel>
+                  <FormLabel className="mb-2">{t.date}</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
                           variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal bg-transparent",
-                            !field.value && "text-muted-foreground"
-                          )}
+                          className={cn("w-full pl-3 text-left font-normal bg-transparent", !field.value && "text-muted-foreground")}
                         >
-                          {field.value ? (
-                            format(field.value, "PPP")
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
+                          {field.value ? format(field.value, "PPP") : <span>{t.pickDate}</span>}
                           <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                         </Button>
                       </FormControl>
@@ -182,9 +160,7 @@ export function TransactionForm() {
                         mode="single"
                         selected={field.value}
                         onSelect={field.onChange}
-                        disabled={(date) =>
-                          date > new Date() || date < new Date("1900-01-01")
-                        }
+                        disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
                         initialFocus
                       />
                     </PopoverContent>
@@ -200,9 +176,9 @@ export function TransactionForm() {
             name="description"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Description</FormLabel>
+                <FormLabel>{t.description}</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g. Client invoice, Office supplies" {...field} />
+                  <Input placeholder={t.descriptionPlaceholder} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -214,27 +190,23 @@ export function TransactionForm() {
             name="category"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Category</FormLabel>
+                <FormLabel>{t.category}</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g. Software, Utilities" {...field} />
+                  <Input placeholder={t.categoryPlaceholder} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          <Button 
-            type="submit" 
-            className="w-full h-11" 
-            disabled={createTransaction.isPending}
-          >
+          <Button type="submit" className="w-full h-11" disabled={createTransaction.isPending}>
             {createTransaction.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
+                {t.saving}
               </>
             ) : (
-              "Save Record"
+              t.saveRecord
             )}
           </Button>
         </form>
