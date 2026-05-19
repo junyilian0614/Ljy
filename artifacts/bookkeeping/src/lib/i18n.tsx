@@ -122,6 +122,13 @@ const translations = {
     exportFormatCsv: "CSV",
     exportRows: "rows",
     exportDownload: "Download",
+    exportDateRange: "Date Range (Transactions)",
+    exportDateFrom: "From",
+    exportDateTo: "To",
+    exportPresetMonth: "This Month",
+    exportPresetLastMonth: "Last Month",
+    exportPresetYear: "This Year",
+    exportPresetAll: "All Time",
 
     // Import dialog
     importTitle: "Import Data",
@@ -286,6 +293,13 @@ const translations = {
     exportFormatCsv: "CSV",
     exportRows: "条",
     exportDownload: "下载",
+    exportDateRange: "日期范围（交易记录）",
+    exportDateFrom: "开始日期",
+    exportDateTo: "结束日期",
+    exportPresetMonth: "本月",
+    exportPresetLastMonth: "上月",
+    exportPresetYear: "今年",
+    exportPresetAll: "全部",
 
     // Import dialog
     importTitle: "导入数据",
