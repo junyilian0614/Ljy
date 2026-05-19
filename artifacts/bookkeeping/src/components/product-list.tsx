@@ -41,7 +41,7 @@ function getLandedCost(p: Product): number {
 
 // ─── Suggestion badge ─────────────────────────────────────────────────────────
 
-function SuggestionBadge({ suggKey }: { suggKey: SuggestionKey }) {
+function SuggestionBadge({ suggKey, fullWidth }: { suggKey: SuggestionKey; fullWidth?: boolean }) {
   const t        = useT();
   const priority = SUGGESTION_PRIORITY[suggKey];
   const style    = PRIORITY_STYLES[priority];
@@ -71,12 +71,13 @@ function SuggestionBadge({ suggKey }: { suggKey: SuggestionKey }) {
   };
 
   return (
-    <div className="relative group inline-flex">
+    <div className={`relative group ${fullWidth ? "flex" : "inline-flex"}`}>
       {/* Card-style badge: three parts stacked compactly */}
       <div className={`
         inline-flex flex-col gap-0.5
         px-2.5 py-1.5 rounded-xl border
-        cursor-default select-none min-w-[160px]
+        cursor-default select-none
+        ${fullWidth ? "w-full" : "min-w-[160px]"}
         ${style.badge}
       `}>
         {/* Row 1: icon + priority + separator + suggestion */}
@@ -191,11 +192,116 @@ export function ProductList() {
 
   return (
     <>
-      <div className="rounded-md border bg-card overflow-x-auto shadow-sm">
+      {/* ── Mobile card view (< md) ───────────────────────────────────────────── */}
+      <div className="md:hidden space-y-3">
+        {sortedProducts.map(({ p: product, profitPerUnit, profitMargin, suggestion }) => {
+          const isLowStock  = product.stockQuantity <= 5;
+          const profitClass = profitPerUnit < 0 ? "text-destructive" : "text-income";
+          const marginClass = profitMargin < 0  ? "text-destructive" :
+                              profitMargin < 10 ? "text-amber-500"   : "text-income";
+
+          return (
+            <div
+              key={product.id}
+              data-testid={`card-product-${product.id}`}
+              className="bg-card border rounded-2xl p-4 shadow-sm space-y-3"
+            >
+              {/* Name + stock */}
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-bold text-base leading-tight">{product.name}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{product.sku}</p>
+                </div>
+                <div className={`flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-full text-sm font-semibold border ${
+                  isLowStock
+                    ? "bg-red-50 border-red-200 text-destructive"
+                    : "bg-muted border-border text-foreground"
+                }`}>
+                  {isLowStock && <AlertCircle className="w-3.5 h-3.5 shrink-0" />}
+                  <span className="tabular-nums">{product.stockQuantity}</span>
+                  <span className="text-xs font-normal opacity-60">{t.colStock.toLowerCase()}</span>
+                </div>
+              </div>
+
+              {/* Key metrics row */}
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="bg-muted/50 rounded-xl py-2.5 px-1">
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">{t.colPriceNzd}</p>
+                  <p className="font-bold text-sm tabular-nums">NZ${safeFixed(product.sellingPrice)}</p>
+                </div>
+                <div className="bg-muted/50 rounded-xl py-2.5 px-1">
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">{t.colProfitUnit}</p>
+                  <p className={`font-bold text-sm tabular-nums ${profitClass}`}>
+                    {profitPerUnit < 0 ? "-" : ""}NZ${Math.abs(profitPerUnit).toFixed(2)}
+                  </p>
+                </div>
+                <div className="bg-muted/50 rounded-xl py-2.5 px-1">
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">{t.colMargin}</p>
+                  <p className={`font-bold text-sm tabular-nums ${marginClass}`}>{profitMargin.toFixed(1)}%</p>
+                </div>
+              </div>
+
+              {/* Suggestion — full width */}
+              <div>
+                {suggestion
+                  ? <div className="w-full">
+                      <SuggestionBadge suggKey={suggestion} fullWidth />
+                    </div>
+                  : <p className="text-muted-foreground text-xs text-center py-1">—</p>
+                }
+              </div>
+
+              {/* Action buttons — large tap targets */}
+              <div className="grid grid-cols-4 gap-2 pt-1">
+                <Button
+                  variant="outline" size="sm"
+                  className="h-11 flex-col gap-0.5 text-amber-600 border-amber-200 hover:bg-amber-50"
+                  onClick={() => setPricingProduct(product)}
+                  data-testid={`btn-pricing-${product.id}`}
+                >
+                  <TrendingUp className="h-4 w-4" />
+                  <span className="text-[10px]">{t.pricingTitle}</span>
+                </Button>
+                <Button
+                  variant="outline" size="sm"
+                  className="h-11 flex-col gap-0.5 text-primary border-primary/30 hover:bg-primary/5"
+                  onClick={() => setSellingProduct(product)}
+                  data-testid={`btn-sell-${product.id}`}
+                >
+                  <ShoppingCart className="h-4 w-4" />
+                  <span className="text-[10px]">{t.recordSale}</span>
+                </Button>
+                <Button
+                  variant="outline" size="sm"
+                  className="h-11 flex-col gap-0.5"
+                  onClick={() => setEditingProduct(product)}
+                  data-testid={`btn-edit-${product.id}`}
+                >
+                  <Edit className="h-4 w-4" />
+                  <span className="text-[10px]">{t.editProduct}</span>
+                </Button>
+                <Button
+                  variant="outline" size="sm"
+                  className="h-11 flex-col gap-0.5 text-destructive border-destructive/30 hover:bg-destructive/5"
+                  onClick={() => setDeletingProduct(product)}
+                  data-testid={`btn-delete-${product.id}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span className="text-[10px]">{t.delete}</span>
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ── Desktop table view (≥ md) ─────────────────────────────────────────── */}
+      <div className="hidden md:block rounded-md border bg-card overflow-x-auto shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="min-w-[160px]">{t.colName}</TableHead>
+
               <TableHead className="text-right w-20">{t.colStock}</TableHead>
               <TableHead className="text-right w-28">{t.colPriceNzd}</TableHead>
               <TableHead className="text-right w-28">{t.colLandedCost}</TableHead>
