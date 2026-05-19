@@ -12,6 +12,8 @@ export * from './product';
 export * from './productInput';
 export * from './saleInput';
 export * from './saleResult';
+export * from './shippingBatch';
+export * from './shippingBatchInput';
 export * from './shippingSettings';
 export * from './shippingSettingsInput';
 export * from './summary';

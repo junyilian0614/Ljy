@@ -19,5 +19,6 @@ export interface Product {
   stockQuantity: number;
   profitPerUnit: number;
   profitMargin: number;
+  batchMonth?: string | null;
   createdAt: string;
 }

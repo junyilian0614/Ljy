@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, sql } from "drizzle-orm";
-import { db, productsTable, transactionsTable } from "@workspace/db";
+import { db, productsTable, transactionsTable, shippingBatchesTable } from "@workspace/db";
 import {
   CreateProductBody,
   UpdateProductParams,
@@ -9,58 +9,76 @@ import {
   RecordSaleParams,
   RecordSaleBody,
 } from "@workspace/api-zod";
-import { getGlobalShippingPerUnit } from "./shipping-settings";
 
 const router: IRouter = Router();
 
 function r2(n: number) { return Math.round(n * 100) / 100; }
 
+// ─── Batch lookup ─────────────────────────────────────────────────────────────
+
+async function buildBatchMap(): Promise<Map<string, number>> {
+  const batches = await db.select().from(shippingBatchesTable);
+  const map = new Map<string, number>();
+  for (const b of batches) {
+    const cost  = parseFloat(b.totalCostNzd);
+    const units = b.totalUnits;
+    map.set(b.month, units > 0 ? r2(cost / units) : 0);
+  }
+  return map;
+}
+
+// ─── Response builder ─────────────────────────────────────────────────────────
+
 function toProductResponse(
   row: typeof productsTable.$inferSelect,
-  shippingPerUnit: number,
+  batchMap: Map<string, number>,
 ) {
   const costRmb      = parseFloat(row.costRmb);
   const exchangeRate = parseFloat(row.exchangeRate);
   const sellingPrice = parseFloat(row.sellingPrice);
 
-  const costNzd         = exchangeRate > 0 ? costRmb / exchangeRate : 0;
-  const totalLandedCost = costNzd + shippingPerUnit;
-  const profitPerUnit   = sellingPrice - totalLandedCost;
-  const profitMargin    = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
+  const costNzd         = exchangeRate > 0 ? r2(costRmb / exchangeRate) : 0;
+  const shippingPerUnit = row.batchMonth ? (batchMap.get(row.batchMonth) ?? 0) : 0;
+  const totalLandedCost = r2(costNzd + shippingPerUnit);
+  const profitPerUnit   = r2(sellingPrice - totalLandedCost);
+  const profitMargin    = sellingPrice > 0 ? r2((profitPerUnit / sellingPrice) * 100) : 0;
 
   return {
-    id: row.id,
-    name: row.name,
-    sku: row.sku,
+    id:             row.id,
+    name:           row.name,
+    sku:            row.sku,
     costRmb,
     exchangeRate,
-    costNzd:         r2(costNzd),
-    shippingPerUnit: r2(shippingPerUnit),
-    totalLandedCost: r2(totalLandedCost),
+    costNzd,
+    shippingPerUnit,
+    totalLandedCost,
     sellingPrice,
-    stockQuantity:   row.stockQuantity,
-    profitPerUnit:   r2(profitPerUnit),
-    profitMargin:    r2(profitMargin),
-    createdAt:       row.createdAt.toISOString(),
+    stockQuantity:  row.stockQuantity,
+    profitPerUnit,
+    profitMargin,
+    batchMonth:     row.batchMonth ?? null,
+    createdAt:      row.createdAt.toISOString(),
   };
 }
 
+// ─── Routes ───────────────────────────────────────────────────────────────────
+
 router.get("/products", async (_req, res): Promise<void> => {
-  const [rows, shippingPerUnit] = await Promise.all([
+  const [rows, batchMap] = await Promise.all([
     db.select().from(productsTable).orderBy(productsTable.name),
-    getGlobalShippingPerUnit(),
+    buildBatchMap(),
   ]);
-  res.json(rows.map((r) => toProductResponse(r, shippingPerUnit)));
+  res.json(rows.map((r) => toProductResponse(r, batchMap)));
 });
 
 router.post("/products", async (req, res): Promise<void> => {
   const parsed = CreateProductBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: String(parsed.error) });
     return;
   }
 
-  const { name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity } = parsed.data;
+  const { name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity, batchMonth } = parsed.data;
 
   const [row] = await db
     .insert(productsTable)
@@ -75,28 +93,29 @@ router.post("/products", async (req, res): Promise<void> => {
       platformFee:          "0",
       sellingPrice:         String(sellingPrice),
       stockQuantity,
+      batchMonth:           batchMonth ?? null,
     })
     .returning();
 
-  const shippingPerUnit = await getGlobalShippingPerUnit();
-  res.status(201).json(toProductResponse(row, shippingPerUnit));
+  const batchMap = await buildBatchMap();
+  res.status(201).json(toProductResponse(row, batchMap));
 });
 
 router.put("/products/:id", async (req, res): Promise<void> => {
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = UpdateProductParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: String(params.error) });
     return;
   }
 
   const parsed = UpdateProductBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: String(parsed.error) });
     return;
   }
 
-  const { name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity } = parsed.data;
+  const { name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity, batchMonth } = parsed.data;
 
   const [row] = await db
     .update(productsTable)
@@ -107,6 +126,7 @@ router.put("/products/:id", async (req, res): Promise<void> => {
       exchangeRate: String(exchangeRate),
       sellingPrice: String(sellingPrice),
       stockQuantity,
+      batchMonth:   batchMonth ?? null,
     })
     .where(eq(productsTable.id, params.data.id))
     .returning();
@@ -116,15 +136,15 @@ router.put("/products/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const shippingPerUnit = await getGlobalShippingPerUnit();
-  res.json(toProductResponse(row, shippingPerUnit));
+  const batchMap = await buildBatchMap();
+  res.json(toProductResponse(row, batchMap));
 });
 
 router.delete("/products/:id", async (req, res): Promise<void> => {
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = DeleteProductParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: String(params.error) });
     return;
   }
 
@@ -145,13 +165,13 @@ router.post("/products/:id/sell", async (req, res): Promise<void> => {
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = RecordSaleParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: String(params.error) });
     return;
   }
 
   const body = RecordSaleBody.safeParse(req.body);
   if (!body.success) {
-    res.status(400).json({ error: body.data });
+    res.status(400).json({ error: String(body.error) });
     return;
   }
 
@@ -194,9 +214,9 @@ router.post("/products/:id/sell", async (req, res): Promise<void> => {
     })
     .returning();
 
-  const shippingPerUnit = await getGlobalShippingPerUnit();
+  const batchMap = await buildBatchMap();
   res.status(201).json({
-    product: toProductResponse(updatedProduct, shippingPerUnit),
+    product: toProductResponse(updatedProduct, batchMap),
     transaction: {
       id:          transaction.id,
       type:        transaction.type,

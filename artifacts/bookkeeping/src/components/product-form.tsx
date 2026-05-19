@@ -1,15 +1,22 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useCreateProduct, useUpdateProduct, useGetShippingSettings, getListProductsQueryKey } from "@workspace/api-client-react";
+import {
+  useCreateProduct,
+  useUpdateProduct,
+  useListShippingBatches,
+  getListProductsQueryKey,
+  type ShippingBatch,
+} from "@workspace/api-client-react";
 import type { Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
-import { TrendingUp, TrendingDown, Minus, Calculator, Tag, DollarSign, Lightbulb } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Calculator, Tag, DollarSign, Lightbulb, Truck } from "lucide-react";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -20,6 +27,7 @@ const productSchema = z.object({
   exchangeRate:  z.coerce.number().min(0.0001),
   sellingPrice:  z.coerce.number().min(0),
   stockQuantity: z.coerce.number().int().min(0),
+  batchMonth:    z.string().nullable().optional(),
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -31,6 +39,15 @@ interface ProductFormProps {
 }
 
 // ─── Small helpers ────────────────────────────────────────────────────────────
+
+function r2(n: number) { return Math.round(n * 100) / 100; }
+
+function formatMonth(m: string): string {
+  if (!m || m.length < 7) return m;
+  const [y, mo] = m.split("-");
+  const date = new Date(parseInt(y), parseInt(mo) - 1);
+  return date.toLocaleString("default", { month: "long", year: "numeric" });
+}
 
 function NzdInput({ field, testId }: { field: object; testId?: string }) {
   return (
@@ -78,17 +95,57 @@ function CalcRow({
   );
 }
 
+// ─── Batch month select ───────────────────────────────────────────────────────
+
+function BatchMonthSelect({
+  value,
+  onChange,
+  batches,
+  noBatchLabel,
+}: {
+  value: string | null | undefined;
+  onChange: (v: string | null) => void;
+  batches: ShippingBatch[];
+  noBatchLabel: string;
+}) {
+  const sorted = [...batches].sort((a, b) => b.month.localeCompare(a.month));
+  return (
+    <Select
+      value={value ?? "none"}
+      onValueChange={(v) => onChange(v === "none" ? null : v)}
+    >
+      <SelectTrigger data-testid="select-batch-month">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="none">{noBatchLabel}</SelectItem>
+        {sorted.map((b) => (
+          <SelectItem key={b.month} value={b.month}>
+            {formatMonth(b.month)}
+            <span className="ml-2 text-muted-foreground text-xs tabular-nums">
+              NZ${r2(b.shippingPerUnit).toFixed(2)}/unit
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) {
-  const { toast }    = useToast();
-  const queryClient  = useQueryClient();
+  const { toast }     = useToast();
+  const queryClient   = useQueryClient();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
-  const t            = useT();
+  const t             = useT();
 
-  const { data: shippingSettings } = useGetShippingSettings();
-  const shippingPerUnit = shippingSettings?.shippingPerUnit ?? 0;
+  const { data: batches = [] } = useListShippingBatches();
+
+  const batchMap = new Map(
+    batches.map((b) => [b.month, r2(b.shippingPerUnit)])
+  );
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -97,14 +154,17 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
           name: product.name, sku: product.sku,
           costRmb: product.costRmb, exchangeRate: product.exchangeRate,
           sellingPrice: product.sellingPrice, stockQuantity: product.stockQuantity,
+          batchMonth: product.batchMonth ?? null,
         }
-      : { name: "", sku: "", costRmb: 0, exchangeRate: 4.85, sellingPrice: 0, stockQuantity: 0 },
+      : { name: "", sku: "", costRmb: 0, exchangeRate: 4.85, sellingPrice: 0, stockQuantity: 0, batchMonth: null },
   });
 
   const costRmb      = form.watch("costRmb")      || 0;
   const exchangeRate = form.watch("exchangeRate")  || 1;
   const sellingPrice = form.watch("sellingPrice")  || 0;
+  const batchMonth   = form.watch("batchMonth");
 
+  const shippingPerUnit = batchMonth ? (batchMap.get(batchMonth) ?? 0) : 0;
   const costNzd         = exchangeRate > 0 ? costRmb / exchangeRate : 0;
   const totalLandedCost = costNzd + shippingPerUnit;
   const profitUnit      = sellingPrice - totalLandedCost;
@@ -137,6 +197,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
       name: data.name, sku: data.sku,
       costRmb: data.costRmb, exchangeRate: data.exchangeRate,
       sellingPrice: data.sellingPrice, stockQuantity: data.stockQuantity,
+      batchMonth: data.batchMonth ?? null,
     };
     if (product) {
       updateProduct.mutate({ id: product.id, data: payload }, {
@@ -240,7 +301,34 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             </div>
           </div>
 
-          {/* ── Section 3: Auto Calculations (read-only) ─────────── */}
+          {/* ── Section 3: Shipping Batch ─────────────────────────── */}
+          <div className="space-y-3">
+            <SectionHeader icon={<Truck className="h-3.5 w-3.5" />} label={t.productBatchMonth} />
+            <FormField control={form.control} name="batchMonth" render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <BatchMonthSelect
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    batches={batches}
+                    noBatchLabel={t.productNoBatch}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
+            {batchMonth && batchMap.has(batchMonth) && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
+                <Truck className="h-3 w-3 shrink-0" />
+                <span>
+                  {formatMonth(batchMonth)} — NZ${(batchMap.get(batchMonth) ?? 0).toFixed(2)}/unit
+                  {" "}<span className="italic">({t.shippingFromBatch})</span>
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* ── Section 4: Auto Calculations (read-only) ─────────── */}
           <div className="space-y-3">
             <SectionHeader
               icon={<Calculator className="h-3.5 w-3.5" />}
@@ -283,7 +371,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             </div>
           </div>
 
-          {/* ── Section 4: Suggestions ───────────────────────────── */}
+          {/* ── Section 5: Suggestions ───────────────────────────── */}
           <div className="space-y-3">
             <SectionHeader icon={<Lightbulb className="h-3.5 w-3.5" />} label={t.sectionSuggestions} />
 

@@ -272,6 +272,100 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /shipping-batches:
+    get:
+      operationId: listShippingBatches
+      tags: [shipping]
+      summary: List all shipping batches
+      responses:
+        "200":
+          description: List of shipping batches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShippingBatch"
+    post:
+      operationId: createShippingBatch
+      tags: [shipping]
+      summary: Create a shipping batch for a month
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingBatchInput"
+      responses:
+        "201":
+          description: Created batch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingBatch"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /shipping-batches/{id}:
+    put:
+      operationId: updateShippingBatch
+      tags: [shipping]
+      summary: Update a shipping batch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingBatchInput"
+      responses:
+        "200":
+          description: Updated batch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingBatch"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteShippingBatch
+      tags: [shipping]
+      summary: Delete a shipping batch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -371,6 +465,9 @@ components:
           type: number
         profitMargin:
           type: number
+        batchMonth:
+          type: string
+          nullable: true
         createdAt:
           type: string
 
@@ -390,6 +487,9 @@ components:
           type: number
         stockQuantity:
           type: integer
+        batchMonth:
+          type: string
+          nullable: true
 
     SaleInput:
       type: object
@@ -428,6 +528,40 @@ components:
           type: number
         totalUnits:
           type: integer
+
+    ShippingBatch:
+      type: object
+      required: [id, month, totalCostNzd, totalUnits, notes, shippingPerUnit, createdAt]
+      properties:
+        id:
+          type: integer
+        month:
+          type: string
+          description: Month in YYYY-MM format (e.g. 2026-05)
+        totalCostNzd:
+          type: number
+        totalUnits:
+          type: integer
+        notes:
+          type: string
+        shippingPerUnit:
+          type: number
+        createdAt:
+          type: string
+
+    ShippingBatchInput:
+      type: object
+      required: [month, totalCostNzd, totalUnits]
+      properties:
+        month:
+          type: string
+          description: Month in YYYY-MM format (e.g. 2026-05)
+        totalCostNzd:
+          type: number
+        totalUnits:
+          type: integer
+        notes:
+          type: string
 
     ErrorResponse:
       type: object

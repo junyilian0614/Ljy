@@ -13,4 +13,5 @@ export interface ProductInput {
   exchangeRate: number;
   sellingPrice: number;
   stockQuantity: number;
+  batchMonth?: string | null;
 }

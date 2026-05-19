@@ -4,6 +4,7 @@ import transactionsRouter from "./transactions";
 import productsRouter from "./products";
 import dataRouter from "./data";
 import shippingSettingsRouter from "./shipping-settings";
+import shippingBatchesRouter from "./shipping-batches";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(transactionsRouter);
 router.use(productsRouter);
 router.use(dataRouter);
 router.use(shippingSettingsRouter);
+router.use(shippingBatchesRouter);
 
 export default router;

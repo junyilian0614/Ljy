@@ -83,6 +83,7 @@ export const ListProductsResponseItem = zod.object({
   "stockQuantity": zod.number(),
   "profitPerUnit": zod.number(),
   "profitMargin": zod.number(),
+  "batchMonth": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
@@ -97,7 +98,8 @@ export const CreateProductBody = zod.object({
   "costRmb": zod.number(),
   "exchangeRate": zod.number(),
   "sellingPrice": zod.number(),
-  "stockQuantity": zod.number()
+  "stockQuantity": zod.number(),
+  "batchMonth": zod.string().nullish()
 })
 
 
@@ -114,7 +116,8 @@ export const UpdateProductBody = zod.object({
   "costRmb": zod.number(),
   "exchangeRate": zod.number(),
   "sellingPrice": zod.number(),
-  "stockQuantity": zod.number()
+  "stockQuantity": zod.number(),
+  "batchMonth": zod.string().nullish()
 })
 
 export const UpdateProductResponse = zod.object({
@@ -130,6 +133,7 @@ export const UpdateProductResponse = zod.object({
   "stockQuantity": zod.number(),
   "profitPerUnit": zod.number(),
   "profitMargin": zod.number(),
+  "batchMonth": zod.string().nullish(),
   "createdAt": zod.string()
 })
 
@@ -177,6 +181,65 @@ export const UpdateShippingSettingsResponse = zod.object({
   "totalCostNzd": zod.number(),
   "totalUnits": zod.number(),
   "shippingPerUnit": zod.number()
+})
+
+
+/**
+ * @summary List all shipping batches
+ */
+export const ListShippingBatchesResponseItem = zod.object({
+  "id": zod.number(),
+  "month": zod.string().describe('Month in YYYY-MM format (e.g. 2026-05)'),
+  "totalCostNzd": zod.number(),
+  "totalUnits": zod.number(),
+  "notes": zod.string(),
+  "shippingPerUnit": zod.number(),
+  "createdAt": zod.string()
+})
+export const ListShippingBatchesResponse = zod.array(ListShippingBatchesResponseItem)
+
+
+/**
+ * @summary Create a shipping batch for a month
+ */
+export const CreateShippingBatchBody = zod.object({
+  "month": zod.string().describe('Month in YYYY-MM format (e.g. 2026-05)'),
+  "totalCostNzd": zod.number(),
+  "totalUnits": zod.number(),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary Update a shipping batch
+ */
+export const UpdateShippingBatchParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateShippingBatchBody = zod.object({
+  "month": zod.string().describe('Month in YYYY-MM format (e.g. 2026-05)'),
+  "totalCostNzd": zod.number(),
+  "totalUnits": zod.number(),
+  "notes": zod.string().optional()
+})
+
+export const UpdateShippingBatchResponse = zod.object({
+  "id": zod.number(),
+  "month": zod.string().describe('Month in YYYY-MM format (e.g. 2026-05)'),
+  "totalCostNzd": zod.number(),
+  "totalUnits": zod.number(),
+  "notes": zod.string(),
+  "shippingPerUnit": zod.number(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a shipping batch
+ */
+export const DeleteShippingBatchParams = zod.object({
+  "id": zod.coerce.number()
 })
 
 

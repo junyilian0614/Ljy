@@ -67,6 +67,7 @@ export interface Product {
   stockQuantity: number;
   profitPerUnit: number;
   profitMargin: number;
+  batchMonth?: string | null;
   createdAt: string;
 }
 
@@ -77,6 +78,7 @@ export interface ProductInput {
   exchangeRate: number;
   sellingPrice: number;
   stockQuantity: number;
+  batchMonth?: string | null;
 }
 
 export interface SaleInput {
@@ -98,6 +100,25 @@ export interface ShippingSettings {
 export interface ShippingSettingsInput {
   totalCostNzd: number;
   totalUnits: number;
+}
+
+export interface ShippingBatch {
+  id: number;
+  /** Month in YYYY-MM format (e.g. 2026-05) */
+  month: string;
+  totalCostNzd: number;
+  totalUnits: number;
+  notes: string;
+  shippingPerUnit: number;
+  createdAt: string;
+}
+
+export interface ShippingBatchInput {
+  /** Month in YYYY-MM format (e.g. 2026-05) */
+  month: string;
+  totalCostNzd: number;
+  totalUnits: number;
+  notes?: string;
 }
 
 export interface ErrorResponse {
