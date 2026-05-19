@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { Package, LayoutDashboard, BookOpen, TrendingUp } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { PawIcon } from "@/components/paw-icon";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -12,15 +13,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="border-b border-border/40 bg-card/70 backdrop-blur-sm sticky top-0 z-10 shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between max-w-5xl">
           <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground text-lg shadow-sm">
-                🐾
-              </div>
+            {/* Logo */}
+            <Link href="/" className="flex items-center gap-2.5 shrink-0 hover:opacity-90 transition-opacity">
+              <PawIcon size={36} />
               <div className="hidden sm:block">
                 <h1 className="font-serif text-lg font-semibold leading-tight">{t.appName}</h1>
                 <p className="text-xs text-muted-foreground leading-tight">{t.appSubtitle}</p>
               </div>
-            </div>
+            </Link>
 
             <nav className="flex items-center gap-1">
               <Link
@@ -75,10 +75,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="text-xs text-muted-foreground hidden md:flex items-center gap-1.5">
-              <span className="text-base">🐾</span>
-              {t.appSubtitle}
-            </div>
+            <span className="text-xs text-muted-foreground hidden md:block">{t.appSubtitle}</span>
             <Button
               variant="outline"
               size="sm"

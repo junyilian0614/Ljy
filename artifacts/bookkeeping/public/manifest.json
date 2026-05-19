@@ -1,0 +1,23 @@
+{
+  "name": "Spoiled Paws Manager",
+  "short_name": "Spoiled Paws",
+  "description": "Smart pet business bookkeeping — inventory, sales, and profit analysis",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDF8F3",
+  "theme_color": "#7C5C3E",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
