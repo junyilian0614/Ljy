@@ -261,6 +261,15 @@ export const translations = {
     dsTransactions: "transactions",
     dsFileReady: "File ready",
 
+    // Product cost breakdown
+    costBreakdownTitle: "Cost Breakdown",
+    chinaShippingLabel: "China Shipping (NZD)",
+    intlFreightLabel: "International Freight (NZD)",
+    packagingLabel: "Packaging (NZD)",
+    platformFeeLabel: "Platform / Payment Fee (NZD)",
+    totalLandedCostLabel: "Total Landed Cost",
+    colLandedCost: "Landed Cost",
+
     // Tax Report
     navTax: "Tax Report",
     taxTitle: "NZ Tax Year Report",
@@ -553,6 +562,15 @@ export const translations = {
     dsProducts: "个产品",
     dsTransactions: "条交易记录",
     dsFileReady: "文件已就绪",
+
+    // Product cost breakdown
+    costBreakdownTitle: "成本明细",
+    chinaShippingLabel: "国内运费（NZD）",
+    intlFreightLabel: "国际运费（NZD）",
+    packagingLabel: "包装费（NZD）",
+    platformFeeLabel: "平台/支付手续费（NZD）",
+    totalLandedCostLabel: "落地总成本",
+    colLandedCost: "落地成本",
 
     // Tax Report
     navTax: "税务报告",

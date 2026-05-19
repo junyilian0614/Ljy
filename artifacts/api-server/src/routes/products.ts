@@ -12,13 +12,21 @@ import {
 
 const router: IRouter = Router();
 
+function r2(n: number) { return Math.round(n * 100) / 100; }
+
 function toProductResponse(row: typeof productsTable.$inferSelect) {
-  const costRmb = parseFloat(row.costRmb);
-  const exchangeRate = parseFloat(row.exchangeRate);
-  const sellingPrice = parseFloat(row.sellingPrice);
-  const costNzd = costRmb / exchangeRate;
-  const profitPerUnit = sellingPrice - costNzd;
-  const profitMargin = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
+  const costRmb            = parseFloat(row.costRmb);
+  const exchangeRate       = parseFloat(row.exchangeRate);
+  const sellingPrice       = parseFloat(row.sellingPrice);
+  const chinaShipping      = parseFloat(row.chinaShipping ?? "0");
+  const internationalFreight = parseFloat(row.internationalFreight ?? "0");
+  const packaging          = parseFloat(row.packaging ?? "0");
+  const platformFee        = parseFloat(row.platformFee ?? "0");
+
+  const costNzd        = exchangeRate > 0 ? costRmb / exchangeRate : 0;
+  const totalLandedCost = costNzd + chinaShipping + internationalFreight + packaging + platformFee;
+  const profitPerUnit  = sellingPrice - totalLandedCost;
+  const profitMargin   = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
 
   return {
     id: row.id,
@@ -26,11 +34,16 @@ function toProductResponse(row: typeof productsTable.$inferSelect) {
     sku: row.sku,
     costRmb,
     exchangeRate,
-    costNzd: Math.round(costNzd * 100) / 100,
+    costNzd:              r2(costNzd),
+    chinaShipping:        r2(chinaShipping),
+    internationalFreight: r2(internationalFreight),
+    packaging:            r2(packaging),
+    platformFee:          r2(platformFee),
+    totalLandedCost:      r2(totalLandedCost),
     sellingPrice,
     stockQuantity: row.stockQuantity,
-    profitPerUnit: Math.round(profitPerUnit * 100) / 100,
-    profitMargin: Math.round(profitMargin * 100) / 100,
+    profitPerUnit:  r2(profitPerUnit),
+    profitMargin:   r2(profitMargin),
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -47,16 +60,20 @@ router.post("/products", async (req, res): Promise<void> => {
     return;
   }
 
-  const { name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity } = parsed.data;
+  const { name, sku, costRmb, exchangeRate, chinaShipping, internationalFreight, packaging, platformFee, sellingPrice, stockQuantity } = parsed.data;
 
   const [row] = await db
     .insert(productsTable)
     .values({
       name,
       sku,
-      costRmb: String(costRmb),
-      exchangeRate: String(exchangeRate),
-      sellingPrice: String(sellingPrice),
+      costRmb:              String(costRmb),
+      exchangeRate:         String(exchangeRate),
+      chinaShipping:        String(chinaShipping ?? 0),
+      internationalFreight: String(internationalFreight ?? 0),
+      packaging:            String(packaging ?? 0),
+      platformFee:          String(platformFee ?? 0),
+      sellingPrice:         String(sellingPrice),
       stockQuantity,
     })
     .returning();
@@ -78,16 +95,20 @@ router.put("/products/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const { name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity } = parsed.data;
+  const { name, sku, costRmb, exchangeRate, chinaShipping, internationalFreight, packaging, platformFee, sellingPrice, stockQuantity } = parsed.data;
 
   const [row] = await db
     .update(productsTable)
     .set({
       name,
       sku,
-      costRmb: String(costRmb),
-      exchangeRate: String(exchangeRate),
-      sellingPrice: String(sellingPrice),
+      costRmb:              String(costRmb),
+      exchangeRate:         String(exchangeRate),
+      chinaShipping:        String(chinaShipping ?? 0),
+      internationalFreight: String(internationalFreight ?? 0),
+      packaging:            String(packaging ?? 0),
+      platformFee:          String(platformFee ?? 0),
+      sellingPrice:         String(sellingPrice),
       stockQuantity,
     })
     .where(eq(productsTable.id, params.data.id))

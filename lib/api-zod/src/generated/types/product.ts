@@ -13,6 +13,11 @@ export interface Product {
   costRmb: number;
   exchangeRate: number;
   costNzd: number;
+  chinaShipping: number;
+  internationalFreight: number;
+  packaging: number;
+  platformFee: number;
+  totalLandedCost: number;
   sellingPrice: number;
   stockQuantity: number;
   profitPerUnit: number;

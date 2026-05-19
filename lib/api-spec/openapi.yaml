@@ -307,7 +307,7 @@ components:
 
     Product:
       type: object
-      required: [id, name, sku, costRmb, exchangeRate, costNzd, sellingPrice, stockQuantity, profitPerUnit, profitMargin, createdAt]
+      required: [id, name, sku, costRmb, exchangeRate, costNzd, chinaShipping, internationalFreight, packaging, platformFee, totalLandedCost, sellingPrice, stockQuantity, profitPerUnit, profitMargin, createdAt]
       properties:
         id:
           type: integer
@@ -320,6 +320,16 @@ components:
         exchangeRate:
           type: number
         costNzd:
+          type: number
+        chinaShipping:
+          type: number
+        internationalFreight:
+          type: number
+        packaging:
+          type: number
+        platformFee:
+          type: number
+        totalLandedCost:
           type: number
         sellingPrice:
           type: number
@@ -343,6 +353,14 @@ components:
         costRmb:
           type: number
         exchangeRate:
+          type: number
+        chinaShipping:
+          type: number
+        internationalFreight:
+          type: number
+        packaging:
+          type: number
+        platformFee:
           type: number
         sellingPrice:
           type: number

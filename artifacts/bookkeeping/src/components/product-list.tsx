@@ -113,7 +113,7 @@ export function ProductList() {
               <TableHead>{t.colName}</TableHead>
               <TableHead>{t.colSku}</TableHead>
               <TableHead className="text-right">{t.colCostRmb}</TableHead>
-              <TableHead className="text-right">{t.colCostNzd}</TableHead>
+              <TableHead className="text-right">{t.colLandedCost}</TableHead>
               <TableHead className="text-right">{t.colPriceNzd}</TableHead>
               <TableHead className="text-right">{t.colStock}</TableHead>
               <TableHead className="text-right">{t.colProfitUnit}</TableHead>
@@ -145,7 +145,10 @@ export function ProductList() {
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs">{product.sku}</TableCell>
                   <TableCell className="text-right tabular-nums">¥{product.costRmb.toFixed(2)}</TableCell>
-                  <TableCell className="text-right tabular-nums">NZ${product.costNzd.toFixed(2)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-xs">
+                    <div>NZ${product.totalLandedCost.toFixed(2)}</div>
+                    <div className="text-muted-foreground">NZ${product.costNzd.toFixed(2)} + fees</div>
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">NZ${product.sellingPrice.toFixed(2)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
