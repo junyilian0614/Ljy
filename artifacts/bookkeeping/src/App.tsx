@@ -6,6 +6,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Inventory from "@/pages/inventory";
 import Transactions from "@/pages/transactions";
+import ProfitAnalysis from "@/pages/profit-analysis";
 import { Layout } from "@/components/layout";
 import { LanguageProvider } from "@/lib/i18n-provider";
 
@@ -18,6 +19,7 @@ function Router() {
         <Route path="/" component={Dashboard} />
         <Route path="/inventory" component={Inventory} />
         <Route path="/transactions" component={Transactions} />
+        <Route path="/profit-analysis" component={ProfitAnalysis} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
