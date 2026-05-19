@@ -13,4 +13,6 @@ export interface TransactionInput {
   description: string;
   category: string;
   date: string;
+  productId?: number | null;
+  quantity?: number | null;
 }

@@ -27,7 +27,9 @@ export const ListTransactionsResponseItem = zod.object({
   "description": zod.string(),
   "category": zod.string(),
   "date": zod.string(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "productId": zod.number().nullish(),
+  "quantity": zod.number().nullish()
 })
 export const ListTransactionsResponse = zod.array(ListTransactionsResponseItem)
 
@@ -40,7 +42,9 @@ export const CreateTransactionBody = zod.object({
   "amount": zod.number(),
   "description": zod.string(),
   "category": zod.string(),
-  "date": zod.string()
+  "date": zod.string(),
+  "productId": zod.number().nullish(),
+  "quantity": zod.number().nullish()
 })
 
 
@@ -60,6 +64,90 @@ export const GetSummaryResponse = zod.object({
   "totalExpenses": zod.number(),
   "profit": zod.number(),
   "transactionCount": zod.number()
+})
+
+
+/**
+ * @summary List all products
+ */
+export const ListProductsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "sku": zod.string(),
+  "costRmb": zod.number(),
+  "exchangeRate": zod.number(),
+  "costNzd": zod.number(),
+  "sellingPrice": zod.number(),
+  "stockQuantity": zod.number(),
+  "profitPerUnit": zod.number(),
+  "profitMargin": zod.number(),
+  "createdAt": zod.string()
+})
+export const ListProductsResponse = zod.array(ListProductsResponseItem)
+
+
+/**
+ * @summary Create a product
+ */
+export const CreateProductBody = zod.object({
+  "name": zod.string(),
+  "sku": zod.string(),
+  "costRmb": zod.number(),
+  "exchangeRate": zod.number(),
+  "sellingPrice": zod.number(),
+  "stockQuantity": zod.number()
+})
+
+
+/**
+ * @summary Update a product
+ */
+export const UpdateProductParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateProductBody = zod.object({
+  "name": zod.string(),
+  "sku": zod.string(),
+  "costRmb": zod.number(),
+  "exchangeRate": zod.number(),
+  "sellingPrice": zod.number(),
+  "stockQuantity": zod.number()
+})
+
+export const UpdateProductResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "sku": zod.string(),
+  "costRmb": zod.number(),
+  "exchangeRate": zod.number(),
+  "costNzd": zod.number(),
+  "sellingPrice": zod.number(),
+  "stockQuantity": zod.number(),
+  "profitPerUnit": zod.number(),
+  "profitMargin": zod.number(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a product
+ */
+export const DeleteProductParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary Record a sale for a product (reduces stock and creates income transaction)
+ */
+export const RecordSaleParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RecordSaleBody = zod.object({
+  "quantity": zod.number(),
+  "date": zod.string()
 })
 
 

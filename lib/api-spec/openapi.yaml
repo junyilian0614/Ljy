@@ -14,6 +14,8 @@ tags:
     description: Income and expense transactions
   - name: summary
     description: Financial summary
+  - name: products
+    description: Inventory products
 paths:
   /healthz:
     get:
@@ -101,6 +103,137 @@ paths:
               schema:
                 $ref: "#/components/schemas/Summary"
 
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List all products
+      responses:
+        "200":
+          description: List of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/{id}:
+    put:
+      operationId: updateProduct
+      tags: [products]
+      summary: Update a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/{id}/sell:
+    post:
+      operationId: recordSale
+      tags: [products]
+      summary: Record a sale for a product (reduces stock and creates income transaction)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaleInput"
+      responses:
+        "201":
+          description: Sale recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaleResult"
+        "400":
+          description: Validation error or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -130,6 +263,12 @@ components:
           type: string
         createdAt:
           type: string
+        productId:
+          type: integer
+          nullable: true
+        quantity:
+          type: integer
+          nullable: true
 
     TransactionInput:
       type: object
@@ -146,6 +285,12 @@ components:
           type: string
         date:
           type: string
+        productId:
+          type: integer
+          nullable: true
+        quantity:
+          type: integer
+          nullable: true
 
     Summary:
       type: object
@@ -159,6 +304,68 @@ components:
           type: number
         transactionCount:
           type: integer
+
+    Product:
+      type: object
+      required: [id, name, sku, costRmb, exchangeRate, costNzd, sellingPrice, stockQuantity, profitPerUnit, profitMargin, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        sku:
+          type: string
+        costRmb:
+          type: number
+        exchangeRate:
+          type: number
+        costNzd:
+          type: number
+        sellingPrice:
+          type: number
+        stockQuantity:
+          type: integer
+        profitPerUnit:
+          type: number
+        profitMargin:
+          type: number
+        createdAt:
+          type: string
+
+    ProductInput:
+      type: object
+      required: [name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity]
+      properties:
+        name:
+          type: string
+        sku:
+          type: string
+        costRmb:
+          type: number
+        exchangeRate:
+          type: number
+        sellingPrice:
+          type: number
+        stockQuantity:
+          type: integer
+
+    SaleInput:
+      type: object
+      required: [quantity, date]
+      properties:
+        quantity:
+          type: integer
+        date:
+          type: string
+
+    SaleResult:
+      type: object
+      required: [product, transaction]
+      properties:
+        product:
+          $ref: "#/components/schemas/Product"
+        transaction:
+          $ref: "#/components/schemas/Transaction"
 
     ErrorResponse:
       type: object

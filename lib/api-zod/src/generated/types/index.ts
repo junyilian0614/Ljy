@@ -8,6 +8,10 @@
 
 export * from './errorResponse';
 export * from './healthStatus';
+export * from './product';
+export * from './productInput';
+export * from './saleInput';
+export * from './saleResult';
 export * from './summary';
 export * from './transaction';
 export * from './transactionInput';

@@ -15,4 +15,6 @@ export interface Transaction {
   category: string;
   date: string;
   createdAt: string;
+  productId?: number | null;
+  quantity?: number | null;
 }

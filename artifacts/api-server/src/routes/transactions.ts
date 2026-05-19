@@ -23,6 +23,8 @@ router.get("/transactions", async (req, res): Promise<void> => {
         amount: parseFloat(r.amount),
         date: r.date,
         createdAt: r.createdAt.toISOString(),
+        productId: r.productId ?? null,
+        quantity: r.quantity ?? null,
       }))
     )
   );
@@ -35,11 +37,19 @@ router.post("/transactions", async (req, res): Promise<void> => {
     return;
   }
 
-  const { type, amount, description, category, date } = parsed.data;
+  const { type, amount, description, category, date, productId, quantity } = parsed.data;
 
   const [row] = await db
     .insert(transactionsTable)
-    .values({ type, amount: String(amount), description, category, date })
+    .values({
+      type,
+      amount: String(amount),
+      description,
+      category,
+      date,
+      productId: productId ?? null,
+      quantity: quantity ?? null,
+    })
     .returning();
 
   res.status(201).json({
@@ -50,6 +60,8 @@ router.post("/transactions", async (req, res): Promise<void> => {
     category: row.category,
     date: row.date,
     createdAt: row.createdAt.toISOString(),
+    productId: row.productId ?? null,
+    quantity: row.quantity ?? null,
   });
 });
 

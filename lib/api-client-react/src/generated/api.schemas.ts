@@ -25,6 +25,8 @@ export interface Transaction {
   category: string;
   date: string;
   createdAt: string;
+  productId?: number | null;
+  quantity?: number | null;
 }
 
 export type TransactionInputType = typeof TransactionInputType[keyof typeof TransactionInputType];
@@ -41,6 +43,8 @@ export interface TransactionInput {
   description: string;
   category: string;
   date: string;
+  productId?: number | null;
+  quantity?: number | null;
 }
 
 export interface Summary {
@@ -48,6 +52,39 @@ export interface Summary {
   totalExpenses: number;
   profit: number;
   transactionCount: number;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  sku: string;
+  costRmb: number;
+  exchangeRate: number;
+  costNzd: number;
+  sellingPrice: number;
+  stockQuantity: number;
+  profitPerUnit: number;
+  profitMargin: number;
+  createdAt: string;
+}
+
+export interface ProductInput {
+  name: string;
+  sku: string;
+  costRmb: number;
+  exchangeRate: number;
+  sellingPrice: number;
+  stockQuantity: number;
+}
+
+export interface SaleInput {
+  quantity: number;
+  date: string;
+}
+
+export interface SaleResult {
+  product: Product;
+  transaction: Transaction;
 }
 
 export interface ErrorResponse {
