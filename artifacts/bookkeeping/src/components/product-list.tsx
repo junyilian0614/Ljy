@@ -13,10 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, Edit, ShoppingCart, Trash2 } from "lucide-react";
+import { AlertCircle, Edit, ShoppingCart, Trash2, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { ProductForm } from "./product-form";
 import { SaleForm } from "./sale-form";
+import { PricingDialog } from "./pricing-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
 
@@ -30,6 +31,7 @@ export function ProductList() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [sellingProduct, setSellingProduct] = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [pricingProduct, setPricingProduct] = useState<Product | null>(null);
 
   if (isLoading) {
     return (
@@ -118,6 +120,16 @@ export function ProductList() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+                        onClick={() => setPricingProduct(product)}
+                        title={t.pricingTitle}
+                        data-testid={`btn-pricing-${product.id}`}
+                      >
+                        <TrendingUp className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10"
                         onClick={() => setSellingProduct(product)}
                         title={t.recordSale}
@@ -153,6 +165,8 @@ export function ProductList() {
           </TableBody>
         </Table>
       </div>
+
+      <PricingDialog product={pricingProduct} onClose={() => setPricingProduct(null)} />
 
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
         <DialogContent className="sm:max-w-[500px]">

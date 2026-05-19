@@ -99,6 +99,17 @@ const translations = {
     saleRecorded: "Sale recorded successfully",
     failedSale: "Failed to record sale",
     exceedsStock: "Exceeds available stock",
+
+    // Pricing dialog
+    pricingTitle: "Smart Pricing",
+    pricingTargetMargin: "Target Profit Margin",
+    pricingRecommended: "Recommended Price",
+    pricingCurrentPrice: "Current Price",
+    pricingDifference: "Difference",
+    pricingFormula: "Formula",
+    priceLabelLow: "Price Too Low",
+    priceLabelGood: "Good Price",
+    priceLabelHigh: "High Profit",
   },
 
   zh: {
@@ -197,6 +208,17 @@ const translations = {
     saleRecorded: "销售记录成功",
     failedSale: "记录销售失败",
     exceedsStock: "超出可用库存",
+
+    // Pricing dialog
+    pricingTitle: "智能定价",
+    pricingTargetMargin: "目标利润率",
+    pricingRecommended: "建议售价",
+    pricingCurrentPrice: "当前售价",
+    pricingDifference: "差额",
+    pricingFormula: "计算公式",
+    priceLabelLow: "价格偏低",
+    priceLabelGood: "价格合适",
+    priceLabelHigh: "高利润",
   },
 } as const;
 
