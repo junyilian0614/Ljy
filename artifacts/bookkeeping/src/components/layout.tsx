@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Package, LayoutDashboard, BookOpen, TrendingUp } from "lucide-react";
+import { Package, LayoutDashboard, BookOpen, TrendingUp, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 
@@ -35,6 +35,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 { href: "/transactions",   label: t.navTransactions,   icon: <BookOpen className="w-4 h-4 shrink-0" />,       testId: "nav-transactions" },
                 { href: "/profit-analysis",label: t.navProfitAnalysis, icon: <TrendingUp className="w-4 h-4 shrink-0" />,    testId: "nav-profit-analysis" },
                 { href: "/inventory",      label: t.navInventory,      icon: <Package className="w-4 h-4 shrink-0" />,        testId: "nav-inventory" },
+                { href: "/data",           label: t.navData,           icon: <ShieldCheck className="w-4 h-4 shrink-0" />,    testId: "nav-data" },
               ].map(({ href, label, icon, testId }) => (
                 <Link
                   key={href}

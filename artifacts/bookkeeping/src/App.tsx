@@ -7,6 +7,7 @@ import Dashboard from "@/pages/dashboard";
 import Inventory from "@/pages/inventory";
 import Transactions from "@/pages/transactions";
 import ProfitAnalysis from "@/pages/profit-analysis";
+import DataSafety from "@/pages/data-safety";
 import { Layout } from "@/components/layout";
 import { LanguageProvider } from "@/lib/i18n-provider";
 
@@ -20,6 +21,7 @@ function Router() {
         <Route path="/inventory" component={Inventory} />
         <Route path="/transactions" component={Transactions} />
         <Route path="/profit-analysis" component={ProfitAnalysis} />
+        <Route path="/data" component={DataSafety} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
