@@ -9,7 +9,7 @@ import {
   RecordSaleParams,
   RecordSaleBody,
 } from "@workspace/api-zod";
-import { getLatestShippingPerUnit } from "./shipping-batches";
+import { getGlobalShippingPerUnit } from "./shipping-settings";
 
 const router: IRouter = Router();
 
@@ -48,7 +48,7 @@ function toProductResponse(
 router.get("/products", async (_req, res): Promise<void> => {
   const [rows, shippingPerUnit] = await Promise.all([
     db.select().from(productsTable).orderBy(productsTable.name),
-    getLatestShippingPerUnit(),
+    getGlobalShippingPerUnit(),
   ]);
   res.json(rows.map((r) => toProductResponse(r, shippingPerUnit)));
 });
@@ -78,7 +78,7 @@ router.post("/products", async (req, res): Promise<void> => {
     })
     .returning();
 
-  const shippingPerUnit = await getLatestShippingPerUnit();
+  const shippingPerUnit = await getGlobalShippingPerUnit();
   res.status(201).json(toProductResponse(row, shippingPerUnit));
 });
 
@@ -116,7 +116,7 @@ router.put("/products/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const shippingPerUnit = await getLatestShippingPerUnit();
+  const shippingPerUnit = await getGlobalShippingPerUnit();
   res.json(toProductResponse(row, shippingPerUnit));
 });
 
@@ -194,7 +194,7 @@ router.post("/products/:id/sell", async (req, res): Promise<void> => {
     })
     .returning();
 
-  const shippingPerUnit = await getLatestShippingPerUnit();
+  const shippingPerUnit = await getGlobalShippingPerUnit();
   res.status(201).json({
     product: toProductResponse(updatedProduct, shippingPerUnit),
     transaction: {

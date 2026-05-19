@@ -1,6 +1,6 @@
 import { ProductList } from "@/components/product-list";
 import { ProductForm } from "@/components/product-form";
-import { ShippingBatchPanel } from "@/components/shipping-batch-panel";
+import { ShippingSettingsPanel } from "@/components/shipping-settings-panel";
 import { ExportDialog } from "@/components/export-dialog";
 import { ImportDialog } from "@/components/import-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -61,7 +61,7 @@ export default function Inventory() {
         </div>
       </div>
 
-      <ShippingBatchPanel />
+      <ShippingSettingsPanel />
 
       <ProductList />
 

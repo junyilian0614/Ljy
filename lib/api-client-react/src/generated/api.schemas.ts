@@ -89,19 +89,15 @@ export interface SaleResult {
   transaction: Transaction;
 }
 
-export interface ShippingBatch {
-  id: number;
+export interface ShippingSettings {
   totalCostNzd: number;
-  totalQuantity: number;
+  totalUnits: number;
   shippingPerUnit: number;
-  notes: string;
-  createdAt: string;
 }
 
-export interface ShippingBatchInput {
+export interface ShippingSettingsInput {
   totalCostNzd: number;
-  totalQuantity: number;
-  notes?: string;
+  totalUnits: number;
 }
 
 export interface ErrorResponse {

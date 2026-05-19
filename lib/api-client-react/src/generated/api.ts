@@ -26,8 +26,8 @@ import type {
   ProductInput,
   SaleInput,
   SaleResult,
-  ShippingBatch,
-  ShippingBatchInput,
+  ShippingSettings,
+  ShippingSettingsInput,
   Summary,
   Transaction,
   TransactionInput
@@ -780,20 +780,20 @@ export const useRecordSale = <TError = ErrorType<ErrorResponse>,
       return useMutation(getRecordSaleMutationOptions(options));
     }
 
-export const getListShippingBatchesUrl = () => {
+export const getGetShippingSettingsUrl = () => {
 
 
 
 
-  return `/api/shipping-batches`
+  return `/api/shipping-settings`
 }
 
 /**
- * @summary List all shipping batches (newest first)
+ * @summary Get global shipping settings
  */
-export const listShippingBatches = async ( options?: RequestInit): Promise<ShippingBatch[]> => {
+export const getShippingSettings = async ( options?: RequestInit): Promise<ShippingSettings> => {
 
-  return customFetch<ShippingBatch[]>(getListShippingBatchesUrl(),
+  return customFetch<ShippingSettings>(getGetShippingSettingsUrl(),
   {
     ...options,
     method: 'GET'
@@ -806,45 +806,45 @@ export const listShippingBatches = async ( options?: RequestInit): Promise<Shipp
 
 
 
-export const getListShippingBatchesQueryKey = () => {
+export const getGetShippingSettingsQueryKey = () => {
     return [
-    `/api/shipping-batches`
+    `/api/shipping-settings`
     ] as const;
     }
 
 
-export const getListShippingBatchesQueryOptions = <TData = Awaited<ReturnType<typeof listShippingBatches>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listShippingBatches>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetShippingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getShippingSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getShippingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListShippingBatchesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetShippingSettingsQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listShippingBatches>>> = ({ signal }) => listShippingBatches({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShippingSettings>>> = ({ signal }) => getShippingSettings({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listShippingBatches>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getShippingSettings>>, TError, TData> & { queryKey: QueryKey }
 }
 
-export type ListShippingBatchesQueryResult = NonNullable<Awaited<ReturnType<typeof listShippingBatches>>>
-export type ListShippingBatchesQueryError = ErrorType<unknown>
+export type GetShippingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getShippingSettings>>>
+export type GetShippingSettingsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List all shipping batches (newest first)
+ * @summary Get global shipping settings
  */
 
-export function useListShippingBatches<TData = Awaited<ReturnType<typeof listShippingBatches>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listShippingBatches>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export function useGetShippingSettings<TData = Awaited<ReturnType<typeof getShippingSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getShippingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListShippingBatchesQueryOptions(options)
+  const queryOptions = getGetShippingSettingsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -857,37 +857,37 @@ export function useListShippingBatches<TData = Awaited<ReturnType<typeof listShi
 
 
 
-export const getCreateShippingBatchUrl = () => {
+export const getUpdateShippingSettingsUrl = () => {
 
 
 
 
-  return `/api/shipping-batches`
+  return `/api/shipping-settings`
 }
 
 /**
- * @summary Create a new shipping batch
+ * @summary Update global shipping settings
  */
-export const createShippingBatch = async (shippingBatchInput: ShippingBatchInput, options?: RequestInit): Promise<ShippingBatch> => {
+export const updateShippingSettings = async (shippingSettingsInput: ShippingSettingsInput, options?: RequestInit): Promise<ShippingSettings> => {
 
-  return customFetch<ShippingBatch>(getCreateShippingBatchUrl(),
+  return customFetch<ShippingSettings>(getUpdateShippingSettingsUrl(),
   {
     ...options,
-    method: 'POST',
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      shippingBatchInput,)
+      shippingSettingsInput,)
   }
 );}
 
 
 
 
-export const getCreateShippingBatchMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createShippingBatch>>, TError,{data: BodyType<ShippingBatchInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createShippingBatch>>, TError,{data: BodyType<ShippingBatchInput>}, TContext> => {
+export const getUpdateShippingSettingsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateShippingSettings>>, TError,{data: BodyType<ShippingSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateShippingSettings>>, TError,{data: BodyType<ShippingSettingsInput>}, TContext> => {
 
-const mutationKey = ['createShippingBatch'];
+const mutationKey = ['updateShippingSettings'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -897,10 +897,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createShippingBatch>>, {data: BodyType<ShippingBatchInput>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateShippingSettings>>, {data: BodyType<ShippingSettingsInput>}> = (props) => {
           const {data} = props ?? {};
 
-          return  createShippingBatch(data,requestOptions)
+          return  updateShippingSettings(data,requestOptions)
         }
 
 
@@ -910,91 +910,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CreateShippingBatchMutationResult = NonNullable<Awaited<ReturnType<typeof createShippingBatch>>>
-    export type CreateShippingBatchMutationBody = BodyType<ShippingBatchInput>
-    export type CreateShippingBatchMutationError = ErrorType<ErrorResponse>
+    export type UpdateShippingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateShippingSettings>>>
+    export type UpdateShippingSettingsMutationBody = BodyType<ShippingSettingsInput>
+    export type UpdateShippingSettingsMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Create a new shipping batch
+ * @summary Update global shipping settings
  */
-export const useCreateShippingBatch = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createShippingBatch>>, TError,{data: BodyType<ShippingBatchInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useUpdateShippingSettings = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateShippingSettings>>, TError,{data: BodyType<ShippingSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
-        Awaited<ReturnType<typeof createShippingBatch>>,
+        Awaited<ReturnType<typeof updateShippingSettings>>,
         TError,
-        {data: BodyType<ShippingBatchInput>},
+        {data: BodyType<ShippingSettingsInput>},
         TContext
       > => {
-      return useMutation(getCreateShippingBatchMutationOptions(options));
-    }
-
-export const getDeleteShippingBatchUrl = (id: number,) => {
-
-
-
-
-  return `/api/shipping-batches/${id}`
-}
-
-/**
- * @summary Delete a shipping batch
- */
-export const deleteShippingBatch = async (id: number, options?: RequestInit): Promise<void> => {
-
-  return customFetch<void>(getDeleteShippingBatchUrl(id),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-export const getDeleteShippingBatchMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteShippingBatch>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteShippingBatch>>, TError,{id: number}, TContext> => {
-
-const mutationKey = ['deleteShippingBatch'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteShippingBatch>>, {id: number}> = (props) => {
-          const {id} = props ?? {};
-
-          return  deleteShippingBatch(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DeleteShippingBatchMutationResult = NonNullable<Awaited<ReturnType<typeof deleteShippingBatch>>>
-
-    export type DeleteShippingBatchMutationError = ErrorType<ErrorResponse>
-
-    /**
- * @summary Delete a shipping batch
- */
-export const useDeleteShippingBatch = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteShippingBatch>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof deleteShippingBatch>>,
-        TError,
-        {id: number},
-        TContext
-      > => {
-      return useMutation(getDeleteShippingBatchMutationOptions(options));
+      return useMutation(getUpdateShippingSettingsMutationOptions(options));
     }
 

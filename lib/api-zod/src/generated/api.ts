@@ -156,34 +156,27 @@ export const RecordSaleBody = zod.object({
 
 
 /**
- * @summary List all shipping batches (newest first)
+ * @summary Get global shipping settings
  */
-export const ListShippingBatchesResponseItem = zod.object({
-  "id": zod.number(),
+export const GetShippingSettingsResponse = zod.object({
   "totalCostNzd": zod.number(),
-  "totalQuantity": zod.number(),
-  "shippingPerUnit": zod.number(),
-  "notes": zod.string(),
-  "createdAt": zod.string()
-})
-export const ListShippingBatchesResponse = zod.array(ListShippingBatchesResponseItem)
-
-
-/**
- * @summary Create a new shipping batch
- */
-export const CreateShippingBatchBody = zod.object({
-  "totalCostNzd": zod.number(),
-  "totalQuantity": zod.number(),
-  "notes": zod.string().optional()
+  "totalUnits": zod.number(),
+  "shippingPerUnit": zod.number()
 })
 
 
 /**
- * @summary Delete a shipping batch
+ * @summary Update global shipping settings
  */
-export const DeleteShippingBatchParams = zod.object({
-  "id": zod.coerce.number()
+export const UpdateShippingSettingsBody = zod.object({
+  "totalCostNzd": zod.number(),
+  "totalUnits": zod.number()
+})
+
+export const UpdateShippingSettingsResponse = zod.object({
+  "totalCostNzd": zod.number(),
+  "totalUnits": zod.number(),
+  "shippingPerUnit": zod.number()
 })
 
 

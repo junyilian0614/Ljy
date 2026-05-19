@@ -236,60 +236,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /shipping-batches:
+  /shipping-settings:
     get:
-      operationId: listShippingBatches
+      operationId: getShippingSettings
       tags: [shipping]
-      summary: List all shipping batches (newest first)
+      summary: Get global shipping settings
       responses:
         "200":
-          description: List of shipping batches
+          description: Global shipping settings
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ShippingBatch"
-    post:
-      operationId: createShippingBatch
+                $ref: "#/components/schemas/ShippingSettings"
+    put:
+      operationId: updateShippingSettings
       tags: [shipping]
-      summary: Create a new shipping batch
+      summary: Update global shipping settings
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ShippingBatchInput"
+              $ref: "#/components/schemas/ShippingSettingsInput"
       responses:
-        "201":
-          description: Created shipping batch
+        "200":
+          description: Updated settings
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ShippingBatch"
+                $ref: "#/components/schemas/ShippingSettings"
         "400":
           description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
-  /shipping-batches/{id}:
-    delete:
-      operationId: deleteShippingBatch
-      tags: [shipping]
-      summary: Delete a shipping batch
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "204":
-          description: Deleted
-        "404":
-          description: Not found
           content:
             application/json:
               schema:
@@ -432,33 +409,25 @@ components:
         transaction:
           $ref: "#/components/schemas/Transaction"
 
-    ShippingBatch:
+    ShippingSettings:
       type: object
-      required: [id, totalCostNzd, totalQuantity, shippingPerUnit, notes, createdAt]
+      required: [totalCostNzd, totalUnits, shippingPerUnit]
       properties:
-        id:
-          type: integer
         totalCostNzd:
           type: number
-        totalQuantity:
+        totalUnits:
           type: integer
         shippingPerUnit:
           type: number
-        notes:
-          type: string
-        createdAt:
-          type: string
 
-    ShippingBatchInput:
+    ShippingSettingsInput:
       type: object
-      required: [totalCostNzd, totalQuantity]
+      required: [totalCostNzd, totalUnits]
       properties:
         totalCostNzd:
           type: number
-        totalQuantity:
+        totalUnits:
           type: integer
-        notes:
-          type: string
 
     ErrorResponse:
       type: object

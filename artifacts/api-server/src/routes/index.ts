@@ -3,7 +3,7 @@ import healthRouter from "./health";
 import transactionsRouter from "./transactions";
 import productsRouter from "./products";
 import dataRouter from "./data";
-import shippingBatchesRouter from "./shipping-batches";
+import shippingSettingsRouter from "./shipping-settings";
 
 const router: IRouter = Router();
 
@@ -11,6 +11,6 @@ router.use(healthRouter);
 router.use(transactionsRouter);
 router.use(productsRouter);
 router.use(dataRouter);
-router.use(shippingBatchesRouter);
+router.use(shippingSettingsRouter);
 
 export default router;

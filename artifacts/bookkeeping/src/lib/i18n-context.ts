@@ -192,6 +192,7 @@ export const translations = {
     // Import/Export buttons
     btnImport: "Import",
     btnExport: "Export Data",
+    btnSave: "Save",
 
     // Transactions page
     navTransactions: "Transactions",
@@ -531,6 +532,7 @@ export const translations = {
     // Import/Export buttons
     btnImport: "导入",
     btnExport: "导出数据",
+    btnSave: "保存",
 
     // Transactions page
     navTransactions: "交易记录",

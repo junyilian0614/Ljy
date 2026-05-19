@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useCreateProduct, useUpdateProduct, useListShippingBatches, getListProductsQueryKey } from "@workspace/api-client-react";
+import { useCreateProduct, useUpdateProduct, useGetShippingSettings, getListProductsQueryKey } from "@workspace/api-client-react";
 import type { Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -87,8 +87,8 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
   const updateProduct = useUpdateProduct();
   const t            = useT();
 
-  const { data: batches = [] } = useListShippingBatches();
-  const shippingPerUnit = batches[0]?.shippingPerUnit ?? 0;
+  const { data: shippingSettings } = useGetShippingSettings();
+  const shippingPerUnit = shippingSettings?.shippingPerUnit ?? 0;
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),

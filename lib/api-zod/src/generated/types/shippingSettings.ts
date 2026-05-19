@@ -6,8 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface ShippingBatchInput {
+export interface ShippingSettings {
   totalCostNzd: number;
-  totalQuantity: number;
-  notes?: string;
+  totalUnits: number;
+  shippingPerUnit: number;
 }
