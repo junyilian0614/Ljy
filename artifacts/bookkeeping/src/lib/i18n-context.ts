@@ -216,8 +216,9 @@ export const translations = {
     paAllGoodDesc: "No products in this category right now.",
 
     // Smart Suggestions
-    suggSectionTitle: "Smart Suggestions",
+    suggSectionTitle: "Business Suggestions",
     suggSectionSubtitle: "Auto-generated advice based on sales and profit data",
+    paProducts: "products",
     suggScale: "Scale this product",
     suggScaleDesc: "High sales & high profit — keep growing",
     suggIncreasePrice: "Increase price",
@@ -443,8 +444,9 @@ export const translations = {
     paAllGoodDesc: "当前没有此类产品。",
 
     // Smart Suggestions
-    suggSectionTitle: "智能建议",
+    suggSectionTitle: "商业建议",
     suggSectionSubtitle: "基于销售量与利润率自动生成的运营建议",
+    paProducts: "个产品",
     suggScale: "扩大规模",
     suggScaleDesc: "销量高且利润高 — 继续增长",
     suggIncreasePrice: "提高价格",
