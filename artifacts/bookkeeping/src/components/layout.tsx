@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Package, LayoutDashboard } from "lucide-react";
+import { Package, LayoutDashboard, BookOpen } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 
@@ -34,6 +34,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
               >
                 <LayoutDashboard className="w-4 h-4" />
                 {t.navDashboard}
+              </Link>
+              <Link
+                href="/transactions"
+                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                  location === "/transactions"
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+                data-testid="nav-transactions"
+              >
+                <BookOpen className="w-4 h-4" />
+                {t.navTransactions}
               </Link>
               <Link
                 href="/inventory"

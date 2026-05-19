@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Inventory from "@/pages/inventory";
+import Transactions from "@/pages/transactions";
 import { Layout } from "@/components/layout";
 import { LanguageProvider } from "@/lib/i18n-provider";
 
@@ -16,6 +17,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/inventory" component={Inventory} />
+        <Route path="/transactions" component={Transactions} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

@@ -172,6 +172,24 @@ export const translations = {
     // Import/Export buttons
     btnImport: "Import",
     btnExport: "Export Data",
+
+    // Transactions page
+    navTransactions: "Transactions",
+    transactionsTitle: "Transactions",
+    transactionsSubtitle: "All income and expense records",
+    filterAll: "All",
+    filterIncome: "Income",
+    filterExpense: "Expense",
+    txSearchPlaceholder: "Search by description or category…",
+    txResultCount: "records",
+    viewAll: "View All",
+    noResults: "No matching records",
+    noResultsDesc: "Try adjusting your search or filter.",
+    colDate: "Date",
+    colType: "Type",
+    colAmount: "Amount",
+    colCategory: "Category",
+    colDescription: "Description",
   },
 
   zh: {
@@ -343,6 +361,24 @@ export const translations = {
     // Import/Export buttons
     btnImport: "导入",
     btnExport: "导出数据",
+
+    // Transactions page
+    navTransactions: "交易记录",
+    transactionsTitle: "交易记录",
+    transactionsSubtitle: "所有收支记录",
+    filterAll: "全部",
+    filterIncome: "收入",
+    filterExpense: "支出",
+    txSearchPlaceholder: "按描述或分类搜索…",
+    txResultCount: "条记录",
+    viewAll: "查看全部",
+    noResults: "无匹配记录",
+    noResultsDesc: "请调整搜索条件或筛选器。",
+    colDate: "日期",
+    colType: "类型",
+    colAmount: "金额",
+    colCategory: "分类",
+    colDescription: "描述",
   },
 } as const;
 
