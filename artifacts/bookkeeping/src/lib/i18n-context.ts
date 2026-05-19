@@ -5,7 +5,7 @@ export type Lang = "en" | "zh";
 export const translations = {
   en: {
     // Nav / Header
-    appName: "Spoiled Paws Manager",
+    appName: "Spoiled Paws Business",
     appSubtitle: "Smart Pet Business System",
     navDashboard: "Dashboard",
     navInventory: "Inventory",

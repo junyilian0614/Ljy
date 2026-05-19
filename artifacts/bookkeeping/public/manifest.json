@@ -1,6 +1,6 @@
 {
-  "name": "Spoiled Paws Manager",
-  "short_name": "Spoiled Paws",
+  "name": "Spoiled Paws Business",
+  "short_name": "Paws Manager",
   "description": "Smart pet business bookkeeping — inventory, sales, and profit analysis",
   "start_url": "/",
   "display": "standalone",
