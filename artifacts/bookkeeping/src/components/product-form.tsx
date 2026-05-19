@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
+import { TrendingUp, TrendingDown, Minus, Calculator, Tag, DollarSign, Lightbulb } from "lucide-react";
+
+// ─── Schema ──────────────────────────────────────────────────────────────────
 
 const productSchema = z.object({
   name:          z.string().min(1),
@@ -27,6 +30,8 @@ interface ProductFormProps {
   onCancel: () => void;
 }
 
+// ─── Small helpers ────────────────────────────────────────────────────────────
+
 function NzdInput({ field, testId }: { field: object; testId?: string }) {
   return (
     <div className="relative">
@@ -36,6 +41,45 @@ function NzdInput({ field, testId }: { field: object; testId?: string }) {
   );
 }
 
+function SectionHeader({ icon, label, note }: { icon: React.ReactNode; label: string; note?: string }) {
+  return (
+    <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+      <span className="text-muted-foreground">{icon}</span>
+      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
+      {note && <span className="ml-auto text-[10px] text-muted-foreground/60 italic">{note}</span>}
+    </div>
+  );
+}
+
+function CalcRow({
+  label,
+  value,
+  dimmed,
+  bold,
+  topBorder,
+  color,
+  prefix = "NZ$",
+}: {
+  label: string;
+  value: string;
+  dimmed?: boolean;
+  bold?: boolean;
+  topBorder?: boolean;
+  color?: string;
+  prefix?: string;
+}) {
+  return (
+    <div className={`flex items-center justify-between text-sm ${topBorder ? "pt-2 mt-1 border-t border-border/40" : ""}`}>
+      <span className={dimmed ? "text-muted-foreground" : "text-foreground"}>{label}</span>
+      <span className={`tabular-nums ${bold ? "font-semibold" : "font-medium"} ${color ?? (dimmed ? "text-muted-foreground" : "text-foreground")}`}>
+        {prefix}{value}
+      </span>
+    </div>
+  );
+}
+
+// ─── Main component ───────────────────────────────────────────────────────────
+
 export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) {
   const { toast }    = useToast();
   const queryClient  = useQueryClient();
@@ -44,44 +88,56 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
   const t            = useT();
 
   const { data: batches = [] } = useListShippingBatches();
-  const latestBatch  = batches[0] ?? null;
-  const shippingPerUnit = latestBatch?.shippingPerUnit ?? 0;
+  const shippingPerUnit = batches[0]?.shippingPerUnit ?? 0;
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
-    defaultValues: product ? {
-      name:          product.name,
-      sku:           product.sku,
-      costRmb:       product.costRmb,
-      exchangeRate:  product.exchangeRate,
-      sellingPrice:  product.sellingPrice,
-      stockQuantity: product.stockQuantity,
-    } : {
-      name: "", sku: "",
-      costRmb: 0, exchangeRate: 4.85,
-      sellingPrice: 0, stockQuantity: 0,
-    },
+    defaultValues: product
+      ? {
+          name: product.name, sku: product.sku,
+          costRmb: product.costRmb, exchangeRate: product.exchangeRate,
+          sellingPrice: product.sellingPrice, stockQuantity: product.stockQuantity,
+        }
+      : { name: "", sku: "", costRmb: 0, exchangeRate: 4.85, sellingPrice: 0, stockQuantity: 0 },
   });
 
-  const costRmb     = form.watch("costRmb") || 0;
-  const exchangeRate = form.watch("exchangeRate") || 1;
-  const sellingPrice = form.watch("sellingPrice") || 0;
+  const costRmb      = form.watch("costRmb")      || 0;
+  const exchangeRate = form.watch("exchangeRate")  || 1;
+  const sellingPrice = form.watch("sellingPrice")  || 0;
 
   const costNzd         = exchangeRate > 0 ? costRmb / exchangeRate : 0;
   const totalLandedCost = costNzd + shippingPerUnit;
   const profitUnit      = sellingPrice - totalLandedCost;
   const margin          = sellingPrice > 0 ? (profitUnit / sellingPrice) * 100 : 0;
 
+  // Suggestion config
+  type SuggLevel = "low" | "ok" | "good" | "great";
+  const level: SuggLevel =
+    margin < 30 ? "low" :
+    margin < 40 ? "ok"  :
+    margin < 55 ? "good": "great";
+
+  const suggConfig: Record<SuggLevel, { label: string; bg: string; text: string; icon: React.ReactNode }> = {
+    low:   { label: t.suggestionLow,   bg: "bg-destructive/8 border-destructive/30",  text: "text-destructive", icon: <TrendingDown className="h-3.5 w-3.5" /> },
+    ok:    { label: t.suggestionOk,    bg: "bg-amber-50 border-amber-200",             text: "text-amber-600",   icon: <Minus className="h-3.5 w-3.5" /> },
+    good:  { label: t.suggestionGood,  bg: "bg-income/8 border-income/30",            text: "text-income",      icon: <TrendingUp className="h-3.5 w-3.5" /> },
+    great: { label: t.suggestionGreat, bg: "bg-primary/8 border-primary/30",          text: "text-primary",     icon: <TrendingUp className="h-3.5 w-3.5" /> },
+  };
+  const sugg = suggConfig[level];
+
+  // Target prices for the 3 standard margins
+  const targets = [
+    { pct: 40, price: totalLandedCost > 0 ? totalLandedCost / 0.6 : 0 },
+    { pct: 50, price: totalLandedCost > 0 ? totalLandedCost / 0.5 : 0 },
+    { pct: 60, price: totalLandedCost > 0 ? totalLandedCost / 0.4 : 0 },
+  ];
+
   const onSubmit = (data: ProductFormValues) => {
     const payload = {
-      name:          data.name,
-      sku:           data.sku,
-      costRmb:       data.costRmb,
-      exchangeRate:  data.exchangeRate,
-      sellingPrice:  data.sellingPrice,
-      stockQuantity: data.stockQuantity,
+      name: data.name, sku: data.sku,
+      costRmb: data.costRmb, exchangeRate: data.exchangeRate,
+      sellingPrice: data.sellingPrice, stockQuantity: data.stockQuantity,
     };
-
     if (product) {
       updateProduct.mutate({ id: product.id, data: payload }, {
         onSuccess: () => {
@@ -107,107 +163,177 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        {/* Scrollable body */}
+        <div className="space-y-6 max-h-[68vh] overflow-y-auto px-1 pb-1">
 
-        {/* Name + SKU */}
-        <div className="grid grid-cols-2 gap-4">
-          <FormField control={form.control} name="name" render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t.nameLabel}</FormLabel>
-              <FormControl><Input placeholder="e.g. Widget" {...field} data-testid="input-product-name" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="sku" render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t.skuLabel}</FormLabel>
-              <FormControl><Input placeholder="WDG-01" {...field} data-testid="input-product-sku" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-        </div>
-
-        {/* Cost RMB + Exchange Rate */}
-        <div className="grid grid-cols-2 gap-4">
-          <FormField control={form.control} name="costRmb" render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t.costRmbLabel}</FormLabel>
-              <FormControl>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm select-none">¥</span>
-                  <Input type="number" step="0.01" min="0" className="pl-7" {...field} data-testid="input-product-costrmb" />
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="exchangeRate" render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t.exchangeRateLabel}</FormLabel>
-              <FormControl><Input type="number" step="0.0001" {...field} data-testid="input-product-exchangerate" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-        </div>
-
-        {/* Cost summary */}
-        <div className="rounded-xl border border-border/60 bg-muted/20 overflow-hidden">
-          <div className="px-4 py-3 space-y-2 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">{t.costNzdLabel}</span>
-              <span className="font-medium tabular-nums">NZ${costNzd.toFixed(2)}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">
-                {t.shippingPerUnitLabel}
-                <span className="ml-1 text-xs opacity-60">({t.shippingFromBatch})</span>
-              </span>
-              <span className={`font-medium tabular-nums ${shippingPerUnit > 0 ? "text-foreground" : "text-muted-foreground"}`}>
-                NZ${shippingPerUnit.toFixed(2)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between pt-2 mt-1 border-t border-border/40 font-semibold">
-              <span>{t.totalLandedCostLabel}</span>
-              <span className="tabular-nums">NZ${totalLandedCost.toFixed(2)}</span>
+          {/* ── Section 1: Product Info ───────────────────────────── */}
+          <div className="space-y-3">
+            <SectionHeader icon={<Tag className="h-3.5 w-3.5" />} label={t.sectionProductInfo} />
+            <div className="grid grid-cols-2 gap-3">
+              <FormField control={form.control} name="name" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.nameLabel}</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Pet brush" {...field} data-testid="input-product-name" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="sku" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.skuLabel}</FormLabel>
+                  <FormControl>
+                    <Input placeholder="PB-001" {...field} data-testid="input-product-sku" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
             </div>
           </div>
-        </div>
 
-        {/* Selling price + Stock */}
-        <div className="grid grid-cols-2 gap-4">
-          <FormField control={form.control} name="sellingPrice" render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t.sellingPriceLabel}</FormLabel>
-              <FormControl><NzdInput field={field} testId="input-product-sellingprice" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="stockQuantity" render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t.initialStockLabel}</FormLabel>
-              <FormControl><Input type="number" step="1" {...field} data-testid="input-product-stock" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-        </div>
-
-        {/* Profit summary */}
-        <div className="bg-muted/50 p-4 rounded-xl space-y-2 text-sm border border-border/40">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">{t.profitUnitLabel}</span>
-            <span className={`font-semibold tabular-nums ${profitUnit < 0 ? "text-destructive" : "text-income"}`}>
-              {profitUnit < 0 ? "-" : ""}NZ${Math.abs(profitUnit).toFixed(2)}
-            </span>
+          {/* ── Section 2: Pricing ───────────────────────────────── */}
+          <div className="space-y-3">
+            <SectionHeader icon={<DollarSign className="h-3.5 w-3.5" />} label={t.sectionPricing} />
+            <div className="grid grid-cols-2 gap-3">
+              <FormField control={form.control} name="costRmb" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.costRmbLabel}</FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm select-none">¥</span>
+                      <Input type="number" step="0.01" min="0" className="pl-7" {...field} data-testid="input-product-costrmb" />
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="exchangeRate" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.exchangeRateLabel}</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.0001" {...field} data-testid="input-product-exchangerate" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <FormField control={form.control} name="sellingPrice" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.sellingPriceLabel}</FormLabel>
+                  <FormControl>
+                    <NzdInput field={field} testId="input-product-sellingprice" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="stockQuantity" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.initialStockLabel}</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="1" min="0" {...field} data-testid="input-product-stock" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            </div>
           </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">{t.marginLabel}</span>
-            <span className={`font-semibold tabular-nums ${margin < 0 ? "text-destructive" : margin < 10 ? "text-amber-500" : "text-income"}`}>
-              {margin.toFixed(1)}%
-            </span>
+
+          {/* ── Section 3: Auto Calculations (read-only) ─────────── */}
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<Calculator className="h-3.5 w-3.5" />}
+              label={t.sectionAutoCalc}
+              note={t.calcReadOnly}
+            />
+            <div className="rounded-xl border border-border/50 bg-muted/25 divide-y divide-border/30 overflow-hidden">
+              {/* Cost breakdown */}
+              <div className="px-4 py-3 space-y-2">
+                <CalcRow label={t.costNzdLabel}       value={costNzd.toFixed(2)}         dimmed />
+                <CalcRow
+                  label={`${t.shippingPerUnitLabel} (${t.shippingFromBatch})`}
+                  value={shippingPerUnit.toFixed(2)}
+                  dimmed
+                  color={shippingPerUnit > 0 ? undefined : "text-muted-foreground/50"}
+                />
+                <CalcRow label={t.totalLandedCostLabel} value={totalLandedCost.toFixed(2)} bold topBorder />
+              </div>
+              {/* Profit breakdown */}
+              <div className="px-4 py-3 space-y-2">
+                <CalcRow
+                  label={t.profitUnitLabel}
+                  value={`${profitUnit < 0 ? "-" : ""}${Math.abs(profitUnit).toFixed(2)}`}
+                  bold
+                  color={profitUnit < 0 ? "text-destructive" : "text-income"}
+                />
+                <CalcRow
+                  label={t.marginLabel}
+                  value={`${margin.toFixed(1)}%`}
+                  bold
+                  prefix=""
+                  color={
+                    margin < 0  ? "text-destructive" :
+                    margin < 30 ? "text-destructive" :
+                    margin < 40 ? "text-amber-500"   :
+                                  "text-income"
+                  }
+                />
+              </div>
+            </div>
           </div>
+
+          {/* ── Section 4: Suggestions ───────────────────────────── */}
+          <div className="space-y-3">
+            <SectionHeader icon={<Lightbulb className="h-3.5 w-3.5" />} label={t.sectionSuggestions} />
+
+            {/* Status badge */}
+            {sellingPrice > 0 && (
+              <div className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium ${sugg.bg} ${sugg.text}`}>
+                {sugg.icon}
+                <span>{sugg.label}</span>
+                {level === "low" && totalLandedCost > 0 && (
+                  <span className="ml-auto text-xs font-normal">
+                    {t.suggestionRaiseTo} NZ${(totalLandedCost / 0.6).toFixed(2)} {t.suggestionFor} 40% {t.suggestionMarginTarget}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Target price cards */}
+            {totalLandedCost > 0 && (
+              <div className="grid grid-cols-3 gap-2">
+                {targets.map(({ pct, price }) => {
+                  const isMatch = Math.abs(margin - pct) < 3;
+                  return (
+                    <div
+                      key={pct}
+                      className={`rounded-lg border px-3 py-2.5 text-center transition-colors ${
+                        isMatch
+                          ? "border-primary/40 bg-primary/5"
+                          : "border-border/50 bg-muted/20"
+                      }`}
+                    >
+                      <p className={`text-[10px] font-semibold uppercase tracking-wide mb-1 ${isMatch ? "text-primary" : "text-muted-foreground"}`}>
+                        {pct}% {t.suggestionMarginTarget}
+                      </p>
+                      <p className={`text-base font-serif font-semibold tabular-nums leading-tight ${isMatch ? "text-primary" : "text-foreground"}`}>
+                        NZ${price.toFixed(2)}
+                      </p>
+                      <p className={`text-[10px] tabular-nums mt-0.5 ${isMatch ? "text-primary/70" : "text-muted-foreground"}`}>
+                        +NZ${(price - totalLandedCost).toFixed(2)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
+        {/* ── Footer: actions ──────────────────────────────────────── */}
+        <div className="flex justify-end gap-2 pt-4 mt-2 border-t border-border/40">
           <Button type="button" variant="outline" onClick={onCancel} disabled={isPending} data-testid="button-cancel-product">
             {t.cancel}
           </Button>

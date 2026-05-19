@@ -100,6 +100,20 @@ export const translations = {
     failedSale: "Failed to record sale",
     exceedsStock: "Exceeds available stock",
 
+    // Product form sections
+    sectionProductInfo: "Product Info",
+    sectionPricing: "Pricing",
+    sectionAutoCalc: "Auto Calculations",
+    sectionSuggestions: "Pricing Suggestions",
+    calcReadOnly: "Calculated automatically from your inputs",
+    suggestionLow: "Price is too low",
+    suggestionOk: "Acceptable — room to improve",
+    suggestionGood: "Good pricing",
+    suggestionGreat: "Excellent margin",
+    suggestionRaiseTo: "Raise to",
+    suggestionFor: "for",
+    suggestionMarginTarget: "margin",
+
     // Pricing dialog
     pricingTitle: "Smart Pricing",
     pricingTargetMargin: "Target Profit Margin",
@@ -424,6 +438,20 @@ export const translations = {
     saleRecorded: "销售记录成功",
     failedSale: "记录销售失败",
     exceedsStock: "超出可用库存",
+
+    // Product form sections
+    sectionProductInfo: "产品信息",
+    sectionPricing: "定价",
+    sectionAutoCalc: "自动计算",
+    sectionSuggestions: "定价建议",
+    calcReadOnly: "根据您的输入自动计算",
+    suggestionLow: "价格偏低",
+    suggestionOk: "尚可接受，仍有提升空间",
+    suggestionGood: "价格合适",
+    suggestionGreat: "利润出色",
+    suggestionRaiseTo: "建议涨到",
+    suggestionFor: "以达到",
+    suggestionMarginTarget: "利润率",
 
     // Pricing dialog
     pricingTitle: "智能定价",
