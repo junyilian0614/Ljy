@@ -22,6 +22,25 @@ import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
 import { getSuggestion, getMedian, SUGGESTION_STYLES, type SuggestionKey } from "@/lib/suggestions";
 
+// Safe number coercion — prevents toFixed crashes on undefined/null API values
+function safe(v: number | undefined | null, fallback = 0): number {
+  const n = Number(v);
+  return isNaN(n) ? fallback : n;
+}
+
+function safeFixed(v: number | undefined | null, decimals = 2): string {
+  return safe(v).toFixed(decimals);
+}
+
+// Recalculate totalLandedCost client-side for products that may be missing it
+function getLandedCost(p: Product): number {
+  if (p.totalLandedCost != null && !isNaN(Number(p.totalLandedCost))) {
+    return safe(p.totalLandedCost);
+  }
+  const costNzd = safe(p.exchangeRate) > 0 ? safe(p.costRmb) / safe(p.exchangeRate) : 0;
+  return costNzd + safe(p.chinaShipping) + safe(p.internationalFreight) + safe(p.packaging) + safe(p.platformFee);
+}
+
 function SuggestionChip({ suggKey }: { suggKey: SuggestionKey }) {
   const t = useT();
   if (!suggKey) return null;
@@ -123,14 +142,22 @@ export function ProductList() {
           </TableHeader>
           <TableBody>
             {products.map((product) => {
+              const landedCost   = getLandedCost(product);
+              const costNzd      = safe(product.costNzd);
+              const sellingPrice = safe(product.sellingPrice);
+              const profitPerUnit = sellingPrice - landedCost;
+              const profitMargin  = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
+              const hasExtraFees  = landedCost > costNzd + 0.005;
+
               const isLowStock = product.stockQuantity <= 5;
               const marginClass =
-                product.profitMargin < 0 ? "text-destructive font-medium" :
-                product.profitMargin < 10 ? "text-amber-500 font-medium" :
-                "text-income font-medium";
-              const profitClass = product.profitPerUnit < 0 ? "text-destructive font-medium" : "text-income font-medium";
+                profitMargin < 0   ? "text-destructive font-medium" :
+                profitMargin < 10  ? "text-amber-500 font-medium" :
+                                     "text-income font-medium";
+              const profitClass = profitPerUnit < 0 ? "text-destructive font-medium" : "text-income font-medium";
+
               const suggestion = getSuggestion(
-                product.profitMargin,
+                safe(product.profitMargin, profitMargin),
                 unitsSoldMap[product.id] ?? 0,
                 medianSales
               );
@@ -144,25 +171,27 @@ export function ProductList() {
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs">{product.sku}</TableCell>
-                  <TableCell className="text-right tabular-nums">¥{product.costRmb.toFixed(2)}</TableCell>
+                  <TableCell className="text-right tabular-nums">¥{safeFixed(product.costRmb)}</TableCell>
                   <TableCell className="text-right tabular-nums text-xs">
-                    <div>NZ${product.totalLandedCost.toFixed(2)}</div>
-                    <div className="text-muted-foreground">NZ${product.costNzd.toFixed(2)} + fees</div>
+                    <div>NZ${landedCost.toFixed(2)}</div>
+                    {hasExtraFees && (
+                      <div className="text-muted-foreground">NZ${costNzd.toFixed(2)} + fees</div>
+                    )}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">NZ${product.sellingPrice.toFixed(2)}</TableCell>
+                  <TableCell className="text-right tabular-nums">NZ${safeFixed(product.sellingPrice)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       {isLowStock && <AlertCircle className="w-4 h-4 text-destructive" />}
-                      <span className={`tabular-nums ${isLowStock ? 'text-destructive font-bold' : ''}`}>
+                      <span className={`tabular-nums ${isLowStock ? "text-destructive font-bold" : ""}`}>
                         {product.stockQuantity}
                       </span>
                     </div>
                   </TableCell>
                   <TableCell className={`text-right tabular-nums ${profitClass}`}>
-                    {product.profitPerUnit < 0 ? "-" : ""}NZ${Math.abs(product.profitPerUnit).toFixed(2)}
+                    {profitPerUnit < 0 ? "-" : ""}NZ${Math.abs(profitPerUnit).toFixed(2)}
                   </TableCell>
                   <TableCell className={`text-right tabular-nums ${marginClass}`}>
-                    {product.profitMargin.toFixed(1)}%
+                    {profitMargin.toFixed(1)}%
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
