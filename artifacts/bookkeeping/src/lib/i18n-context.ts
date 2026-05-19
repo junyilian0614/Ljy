@@ -230,6 +230,15 @@ export const translations = {
     colAmount: "Amount",
     colCategory: "Category",
     colDescription: "Description",
+    colReceipt: "Receipt",
+    receiptLabel: "Receipt / Invoice",
+    receiptUpload: "Attach Receipt",
+    receiptUploading: "Uploading…",
+    receiptRemove: "Remove",
+    receiptView: "View Receipt",
+    receiptOptional: "Optional — JPG, PNG, WEBP or PDF",
+    receiptNone: "No receipt",
+    receiptError: "Upload failed — please try again",
 
     // Profit Analysis page
     navProfitAnalysis: "Profit Analysis",
@@ -596,6 +605,15 @@ export const translations = {
     colAmount: "金额",
     colCategory: "分类",
     colDescription: "描述",
+    colReceipt: "收据",
+    receiptLabel: "收据 / 发票",
+    receiptUpload: "上传收据",
+    receiptUploading: "上传中…",
+    receiptRemove: "删除",
+    receiptView: "查看收据",
+    receiptOptional: "可选 — JPG、PNG、WEBP 或 PDF",
+    receiptNone: "无收据",
+    receiptError: "上传失败，请重试",
 
     // Profit Analysis page
     navProfitAnalysis: "利润分析",

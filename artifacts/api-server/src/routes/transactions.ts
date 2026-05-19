@@ -25,6 +25,7 @@ router.get("/transactions", async (req, res): Promise<void> => {
         createdAt: r.createdAt.toISOString(),
         productId: r.productId ?? null,
         quantity: r.quantity ?? null,
+        receiptPath: r.receiptPath ?? null,
       }))
     )
   );
@@ -37,7 +38,7 @@ router.post("/transactions", async (req, res): Promise<void> => {
     return;
   }
 
-  const { type, amount, description, category, date, productId, quantity } = parsed.data;
+  const { type, amount, description, category, date, productId, quantity, receiptPath } = parsed.data;
 
   const [row] = await db
     .insert(transactionsTable)
@@ -49,6 +50,7 @@ router.post("/transactions", async (req, res): Promise<void> => {
       date,
       productId: productId ?? null,
       quantity: quantity ?? null,
+      receiptPath: receiptPath ?? null,
     })
     .returning();
 
@@ -62,6 +64,7 @@ router.post("/transactions", async (req, res): Promise<void> => {
     createdAt: row.createdAt.toISOString(),
     productId: row.productId ?? null,
     quantity: row.quantity ?? null,
+    receiptPath: row.receiptPath ?? null,
   });
 });
 

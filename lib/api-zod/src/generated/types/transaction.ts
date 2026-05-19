@@ -17,4 +17,6 @@ export interface Transaction {
   createdAt: string;
   productId?: number | null;
   quantity?: number | null;
+  /** Object storage path for receipt image, e.g. /objects/uploads/uuid */
+  receiptPath?: string | null;
 }

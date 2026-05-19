@@ -10,6 +10,7 @@ export const transactionsTable = pgTable("transactions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   productId: integer("product_id"),
   quantity: integer("quantity"),
+  receiptPath: text("receipt_path"), // object storage path, e.g. /objects/uploads/uuid
 });
 
 export type Transaction = typeof transactionsTable.$inferSelect;

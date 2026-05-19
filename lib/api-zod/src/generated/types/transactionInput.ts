@@ -15,4 +15,6 @@ export interface TransactionInput {
   date: string;
   productId?: number | null;
   quantity?: number | null;
+  /** Object storage path for receipt image */
+  receiptPath?: string | null;
 }

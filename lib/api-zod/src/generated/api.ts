@@ -29,7 +29,8 @@ export const ListTransactionsResponseItem = zod.object({
   "date": zod.string(),
   "createdAt": zod.string(),
   "productId": zod.number().nullish(),
-  "quantity": zod.number().nullish()
+  "quantity": zod.number().nullish(),
+  "receiptPath": zod.string().nullish().describe('Object storage path for receipt image, e.g. \/objects\/uploads\/uuid')
 })
 export const ListTransactionsResponse = zod.array(ListTransactionsResponseItem)
 
@@ -44,7 +45,8 @@ export const CreateTransactionBody = zod.object({
   "category": zod.string(),
   "date": zod.string(),
   "productId": zod.number().nullish(),
-  "quantity": zod.number().nullish()
+  "quantity": zod.number().nullish(),
+  "receiptPath": zod.string().nullish().describe('Object storage path for receipt image')
 })
 
 

@@ -5,6 +5,7 @@ import productsRouter from "./products";
 import dataRouter from "./data";
 import shippingSettingsRouter from "./shipping-settings";
 import shippingBatchesRouter from "./shipping-batches";
+import storageRouter from "./storage";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(productsRouter);
 router.use(dataRouter);
 router.use(shippingSettingsRouter);
 router.use(shippingBatchesRouter);
+router.use(storageRouter);
 
 export default router;

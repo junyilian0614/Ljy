@@ -18,6 +18,7 @@ tags:
     description: Inventory products
   - name: shipping
     description: Shipping batch cost allocation
+
 paths:
   /healthz:
     get:
@@ -401,6 +402,10 @@ components:
         quantity:
           type: integer
           nullable: true
+        receiptPath:
+          type: string
+          nullable: true
+          description: Object storage path for receipt image, e.g. /objects/uploads/uuid
 
     TransactionInput:
       type: object
@@ -423,6 +428,10 @@ components:
         quantity:
           type: integer
           nullable: true
+        receiptPath:
+          type: string
+          nullable: true
+          description: Object storage path for receipt image
 
     Summary:
       type: object

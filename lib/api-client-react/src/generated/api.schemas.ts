@@ -27,6 +27,8 @@ export interface Transaction {
   createdAt: string;
   productId?: number | null;
   quantity?: number | null;
+  /** Object storage path for receipt image, e.g. /objects/uploads/uuid */
+  receiptPath?: string | null;
 }
 
 export type TransactionInputType = typeof TransactionInputType[keyof typeof TransactionInputType];
@@ -45,6 +47,8 @@ export interface TransactionInput {
   date: string;
   productId?: number | null;
   quantity?: number | null;
+  /** Object storage path for receipt image */
+  receiptPath?: string | null;
 }
 
 export interface Summary {

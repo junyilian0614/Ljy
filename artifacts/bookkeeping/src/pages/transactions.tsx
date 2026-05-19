@@ -8,7 +8,7 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Search, Trash2, Loader2, FileText } from "lucide-react";
+import { Search, Trash2, Loader2, FileText, Receipt, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -23,6 +23,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Table,
   TableBody,
   TableCell,
@@ -36,6 +42,76 @@ import { useT } from "@/lib/i18n";
 
 type FilterType = "all" | "income" | "expense";
 
+// ─── Receipt preview dialog ───────────────────────────────────────────────────
+
+function ReceiptDialog({ tx, onClose }: { tx: Transaction | null; onClose: () => void }) {
+  if (!tx?.receiptPath) return null;
+  const isPdf = tx.receiptPath.endsWith(".pdf") || tx.receiptPath.includes("application/pdf");
+  const url   = `/api/storage${tx.receiptPath}`;
+
+  return (
+    <Dialog open={!!tx} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-[680px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Receipt className="h-4 w-4" />
+            {tx.description}
+          </DialogTitle>
+        </DialogHeader>
+        {isPdf ? (
+          <div className="flex flex-col items-center gap-3 py-4">
+            <FileText className="h-16 w-16 text-muted-foreground opacity-40" />
+            <p className="text-sm text-muted-foreground">PDF receipt</p>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <ExternalLink className="h-3.5 w-3.5" />
+                Open PDF
+              </Button>
+            </a>
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-lg border border-border/40">
+            <img
+              src={url}
+              alt={`Receipt for ${tx.description}`}
+              className="w-full object-contain max-h-[60vh]"
+            />
+          </div>
+        )}
+        <div className="flex justify-between items-center pt-2 text-xs text-muted-foreground">
+          <span>{format(new Date(tx.date), "PPP")}</span>
+          <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-foreground transition-colors">
+            <ExternalLink className="h-3 w-3" />
+            Open full size
+          </a>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Receipt cell ─────────────────────────────────────────────────────────────
+
+function ReceiptCell({ tx, onView }: { tx: Transaction; onView: (tx: Transaction) => void }) {
+  const t = useT();
+  if (!tx.receiptPath) {
+    return <span className="text-muted-foreground/40 text-xs">—</span>;
+  }
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-7 px-2 gap-1 text-xs text-primary hover:bg-primary/10"
+      onClick={() => onView(tx)}
+    >
+      <Receipt className="h-3 w-3" />
+      {t.receiptView}
+    </Button>
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
 export default function Transactions() {
   const t = useT();
   const { data: transactions = [], isLoading } = useListTransactions();
@@ -43,9 +119,10 @@ export default function Transactions() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<FilterType>("all");
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [search,         setSearch]         = useState("");
+  const [filter,         setFilter]         = useState<FilterType>("all");
+  const [deletingId,     setDeletingId]     = useState<number | null>(null);
+  const [viewingReceipt, setViewingReceipt] = useState<Transaction | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -162,6 +239,7 @@ export default function Transactions() {
                 <TableHead className="w-28 text-right">{t.colAmount}</TableHead>
                 <TableHead className="w-32">{t.colCategory}</TableHead>
                 <TableHead>{t.colDescription}</TableHead>
+                <TableHead className="w-28">{t.colReceipt}</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
@@ -195,8 +273,11 @@ export default function Transactions() {
                       {tx.category}
                     </span>
                   </TableCell>
-                  <TableCell className="text-foreground max-w-[200px] truncate">
+                  <TableCell className="text-foreground max-w-[180px] truncate">
                     {tx.description}
+                  </TableCell>
+                  <TableCell>
+                    <ReceiptCell tx={tx} onView={setViewingReceipt} />
                   </TableCell>
                   <TableCell>
                     <AlertDialog>
@@ -240,6 +321,12 @@ export default function Transactions() {
           </Table>
         )}
       </div>
+
+      {/* Receipt preview dialog */}
+      <ReceiptDialog
+        tx={viewingReceipt}
+        onClose={() => setViewingReceipt(null)}
+      />
     </div>
   );
 }
