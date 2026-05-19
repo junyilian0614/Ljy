@@ -1,4 +1,4 @@
-import { useListProducts, useDeleteProduct, useListTransactions, getListProductsQueryKey } from "@workspace/api-client-react";
+import { useListProducts, useDeleteProduct, useListTransactions, useListShippingBatches, getListProductsQueryKey } from "@workspace/api-client-react";
 import type { Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -11,7 +11,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, Edit, ShoppingCart, Trash2, TrendingUp } from "lucide-react";
+import { AlertCircle, AlertTriangle, Edit, ShoppingCart, Trash2, TrendingUp } from "lucide-react";
 import { useState, useMemo } from "react";
 import { ProductForm } from "./product-form";
 import { SaleForm } from "./sale-form";
@@ -24,7 +24,7 @@ import {
   type SuggestionKey,
 } from "@/lib/suggestions";
 
-// ─── Safe number helpers ──────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function safe(v: number | undefined | null, fallback = 0): number {
   const n = Number(v);
@@ -32,6 +32,13 @@ function safe(v: number | undefined | null, fallback = 0): number {
 }
 function safeFixed(v: number | undefined | null, decimals = 2): string {
   return safe(v).toFixed(decimals);
+}
+
+function formatMonth(m: string): string {
+  if (!m || m.length < 7) return m;
+  const [y, mo] = m.split("-");
+  const date = new Date(parseInt(y), parseInt(mo) - 1);
+  return date.toLocaleString("default", { month: "short", year: "numeric" });
 }
 
 // ─── Suggestion badge ─────────────────────────────────────────────────────────
@@ -67,7 +74,6 @@ function SuggestionBadge({ suggKey, fullWidth }: { suggKey: SuggestionKey; fullW
 
   return (
     <div className={`relative group ${fullWidth ? "flex" : "inline-flex"}`}>
-      {/* Card-style badge: three parts stacked compactly */}
       <div className={`
         inline-flex flex-col gap-0.5
         px-2.5 py-1.5 rounded-xl border
@@ -75,20 +81,16 @@ function SuggestionBadge({ suggKey, fullWidth }: { suggKey: SuggestionKey; fullW
         ${fullWidth ? "w-full" : "min-w-[160px]"}
         ${style.badge}
       `}>
-        {/* Row 1: icon + priority + separator + suggestion */}
         <div className="flex items-center gap-1.5 text-xs font-semibold">
           <span className="leading-none">{style.icon}</span>
           <span className="opacity-75">{priorityLabel[priority]}</span>
           <span className="opacity-30">·</span>
           <span>{suggLabel[suggKey]}</span>
         </div>
-        {/* Row 2: action hint */}
         <div className="text-[11px] font-medium opacity-60 leading-tight pl-0.5">
           → {actionHint[suggKey]}
         </div>
       </div>
-
-      {/* Hover tooltip — reasoning behind suggestion */}
       <div className="
         absolute bottom-full left-1/2 -translate-x-1/2 mb-2
         hidden group-hover:block z-50 pointer-events-none
@@ -106,7 +108,8 @@ function SuggestionBadge({ suggKey, fullWidth }: { suggKey: SuggestionKey; fullW
 
 export function ProductList() {
   const { data: products, isLoading: loadingProducts } = useListProducts();
-  const { data: transactions = [] } = useListTransactions();
+  const { data: transactions = [] }                    = useListTransactions();
+  const { data: batches = [] }                         = useListShippingBatches();
   const deleteProduct = useDeleteProduct();
   const queryClient   = useQueryClient();
   const { toast }     = useToast();
@@ -116,6 +119,9 @@ export function ProductList() {
   const [sellingProduct,  setSellingProduct]  = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
   const [pricingProduct,  setPricingProduct]  = useState<Product | null>(null);
+
+  // Build set of months that have a batch
+  const batchMonths = useMemo(() => new Set(batches.map((b) => b.month)), [batches]);
 
   const unitsSoldMap = useMemo(() => {
     const map: Record<number, number> = {};
@@ -132,7 +138,6 @@ export function ProductList() {
     return getMedian(products.map((p) => unitsSoldMap[p.id] ?? 0));
   }, [products, unitsSoldMap]);
 
-  // Enrich products with computed values, then sort by priority (high → low)
   const sortedProducts = useMemo(() => {
     if (!products) return [];
     return products
@@ -140,11 +145,7 @@ export function ProductList() {
         const landedCost    = safe(p.totalLandedCost);
         const profitPerUnit = safe(p.profitPerUnit);
         const profitMargin  = safe(p.profitMargin);
-        const suggestion    = getSuggestion(
-          profitMargin,
-          unitsSoldMap[p.id] ?? 0,
-          medianSales
-        );
+        const suggestion    = getSuggestion(profitMargin, unitsSoldMap[p.id] ?? 0, medianSales);
         const priorityWeight = suggestion ? PRIORITY_ORDER[SUGGESTION_PRIORITY[suggestion]] : 0;
         return { p, landedCost, profitPerUnit, profitMargin, suggestion, priorityWeight };
       })
@@ -189,10 +190,12 @@ export function ProductList() {
       {/* ── Mobile card view (< md) ───────────────────────────────────────────── */}
       <div className="md:hidden space-y-3">
         {sortedProducts.map(({ p: product, profitPerUnit, profitMargin, suggestion }) => {
-          const isLowStock  = product.stockQuantity <= 5;
-          const profitClass = profitPerUnit < 0 ? "text-destructive" : "text-income";
-          const marginClass = profitMargin < 0  ? "text-destructive" :
-                              profitMargin < 10 ? "text-amber-500"   : "text-income";
+          const isLowStock       = product.stockQuantity <= 5;
+          const hasBatchMonth    = !!product.batchMonth;
+          const batchMissing     = hasBatchMonth && !batchMonths.has(product.batchMonth!);
+          const shippingPerUnit  = safe(product.shippingPerUnit);
+          const profitClass      = profitPerUnit < 0 ? "text-destructive" : "text-income";
+          const marginClass      = profitMargin < 0 ? "text-destructive" : profitMargin < 10 ? "text-amber-500" : "text-income";
 
           return (
             <div
@@ -205,6 +208,24 @@ export function ProductList() {
                 <div>
                   <p className="font-bold text-base leading-tight">{product.name}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{product.sku}</p>
+                  {/* Purchase month tag */}
+                  {product.batchMonth && (
+                    <div className="flex items-center gap-1 mt-1">
+                      <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full border font-medium ${
+                        batchMissing
+                          ? "bg-amber-50 border-amber-200 text-amber-700"
+                          : "bg-primary/5 border-primary/20 text-primary"
+                      }`}>
+                        {batchMissing && <AlertTriangle className="h-2.5 w-2.5" />}
+                        {formatMonth(product.batchMonth)}
+                        {!batchMissing && (
+                          <span className="text-muted-foreground ml-0.5 tabular-nums">
+                            · NZ${shippingPerUnit.toFixed(2)}/unit
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className={`flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-full text-sm font-semibold border ${
                   isLowStock
@@ -235,17 +256,15 @@ export function ProductList() {
                 </div>
               </div>
 
-              {/* Suggestion — full width */}
+              {/* Suggestion */}
               <div>
                 {suggestion
-                  ? <div className="w-full">
-                      <SuggestionBadge suggKey={suggestion} fullWidth />
-                    </div>
+                  ? <div className="w-full"><SuggestionBadge suggKey={suggestion} fullWidth /></div>
                   : <p className="text-muted-foreground text-xs text-center py-1">—</p>
                 }
               </div>
 
-              {/* Action buttons — large tap targets */}
+              {/* Action buttons */}
               <div className="grid grid-cols-4 gap-2 pt-1">
                 <Button
                   variant="outline" size="sm"
@@ -294,11 +313,10 @@ export function ProductList() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[160px]">{t.colName}</TableHead>
-
+              <TableHead className="min-w-[180px]">{t.colName}</TableHead>
               <TableHead className="text-right w-20">{t.colStock}</TableHead>
               <TableHead className="text-right w-28">{t.colPriceNzd}</TableHead>
-              <TableHead className="text-right w-28">{t.colLandedCost}</TableHead>
+              <TableHead className="text-right w-36">{t.colLandedCost}</TableHead>
               <TableHead className="text-right w-28">{t.colProfitUnit}</TableHead>
               <TableHead className="text-right w-20">{t.colMargin}</TableHead>
               <TableHead className="min-w-[200px]">{t.colSuggestion}</TableHead>
@@ -309,25 +327,38 @@ export function ProductList() {
             {sortedProducts.map(({ p: product, landedCost, profitPerUnit, profitMargin, suggestion }) => {
               const shippingPerUnit = safe(product.shippingPerUnit);
               const hasShipping     = shippingPerUnit > 0.005;
+              const hasBatchMonth   = !!product.batchMonth;
+              const batchMissing    = hasBatchMonth && !batchMonths.has(product.batchMonth!);
               const isLowStock      = product.stockQuantity <= 5;
 
-              const marginNum = profitMargin;
               const marginClass =
-                marginNum < 0  ? "text-destructive font-bold tabular-nums" :
-                marginNum < 10 ? "text-amber-500 font-bold tabular-nums"   :
-                                 "text-income font-bold tabular-nums";
+                profitMargin < 0  ? "text-destructive font-bold tabular-nums" :
+                profitMargin < 10 ? "text-amber-500 font-bold tabular-nums"   :
+                                    "text-income font-bold tabular-nums";
               const profitClass = profitPerUnit < 0
                 ? "text-destructive font-bold tabular-nums"
                 : "text-income font-bold tabular-nums";
 
               return (
                 <TableRow key={product.id} data-testid={`row-product-${product.id}`} className="align-middle">
-                  {/* Name — SKU + RMB cost tucked underneath */}
+
+                  {/* Name — SKU + purchase month tucked underneath */}
                   <TableCell className="py-3">
                     <p className="font-semibold text-sm leading-tight">{product.name}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
                       {product.sku}&ensp;·&ensp;¥{safeFixed(product.costRmb)} RMB
                     </p>
+                    {/* Purchase month pill */}
+                    {product.batchMonth && (
+                      <span className={`inline-flex items-center gap-1 mt-1 text-[10px] px-1.5 py-0.5 rounded-full border font-medium ${
+                        batchMissing
+                          ? "bg-amber-50 border-amber-200 text-amber-700"
+                          : "bg-primary/5 border-primary/20 text-primary/80"
+                      }`}>
+                        {batchMissing && <AlertTriangle className="h-2.5 w-2.5 shrink-0" />}
+                        {formatMonth(product.batchMonth)}
+                      </span>
+                    )}
                   </TableCell>
 
                   {/* Stock */}
@@ -345,12 +376,18 @@ export function ProductList() {
                     NZ${safeFixed(product.sellingPrice)}
                   </TableCell>
 
-                  {/* Landed Cost */}
+                  {/* Landed Cost — with shipping breakdown */}
                   <TableCell className="text-right py-3">
                     <p className="tabular-nums font-medium text-sm">NZ${landedCost.toFixed(2)}</p>
                     {hasShipping && (
                       <p className="text-[11px] text-muted-foreground tabular-nums">
                         incl. NZ${shippingPerUnit.toFixed(2)} shipping
+                      </p>
+                    )}
+                    {batchMissing && (
+                      <p className="text-[10px] text-amber-600 flex items-center gap-0.5 justify-end mt-0.5">
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                        no batch
                       </p>
                     )}
                   </TableCell>
@@ -365,13 +402,15 @@ export function ProductList() {
                     {profitMargin.toFixed(1)}%
                   </TableCell>
 
-                  {/* Suggestion — visually dominant */}
+                  {/* Suggestion */}
                   <TableCell className="py-3">
                     {suggestion
                       ? <SuggestionBadge suggKey={suggestion} />
                       : <span className="text-muted-foreground text-xs">—</span>
                     }
                   </TableCell>
+
+                  {/* Actions */}
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button

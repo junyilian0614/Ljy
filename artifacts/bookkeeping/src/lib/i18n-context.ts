@@ -309,8 +309,10 @@ export const translations = {
     shippingBatchDeleted: "Batch deleted",
     shippingBatchEmpty: "No batches yet — add one to get started",
     shippingBatchHistory: "Batch History",
-    productBatchMonth: "Batch Month",
-    productNoBatch: "No batch (free shipping)",
+    productBatchMonth: "Purchase Month",
+    productNoBatch: "No batch (NZ$0 shipping)",
+    productNoBatchWarning: "No shipping batch found for this month — shipping is NZ$0.00 until you create one",
+    productBatchMonthPlaceholder: "Select purchase month",
     colLandedCost: "Landed Cost",
 
     // Tax Report
@@ -654,8 +656,10 @@ export const translations = {
     shippingBatchDeleted: "批次已删除",
     shippingBatchEmpty: "暂无批次，点击添加",
     shippingBatchHistory: "批次历史",
-    productBatchMonth: "批次月份",
-    productNoBatch: "不分批次（免运费）",
+    productBatchMonth: "采购月份",
+    productNoBatch: "不分批次（运费 NZ$0）",
+    productNoBatchWarning: "该月份暂无运费批次，运费将为 NZ$0.00，请先创建对应批次",
+    productBatchMonthPlaceholder: "选择采购月份",
     colLandedCost: "落地成本",
 
     // Tax Report

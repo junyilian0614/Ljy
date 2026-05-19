@@ -16,7 +16,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
-import { TrendingUp, TrendingDown, Minus, Calculator, Tag, DollarSign, Lightbulb, Truck } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Calculator, Tag, DollarSign, Lightbulb, Truck, AlertTriangle } from "lucide-react";
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function r2(n: number) { return Math.round(n * 100) / 100; }
+
+function currentYearMonth(): string {
+  const now  = new Date();
+  const yyyy = now.getFullYear();
+  const mm   = String(now.getMonth() + 1).padStart(2, "0");
+  return `${yyyy}-${mm}`;
+}
+
+function formatMonth(m: string): string {
+  if (!m || m.length < 7) return m;
+  const [y, mo] = m.split("-");
+  const date = new Date(parseInt(y), parseInt(mo) - 1);
+  return date.toLocaleString("default", { month: "long", year: "numeric" });
+}
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -38,16 +56,7 @@ interface ProductFormProps {
   onCancel: () => void;
 }
 
-// ─── Small helpers ────────────────────────────────────────────────────────────
-
-function r2(n: number) { return Math.round(n * 100) / 100; }
-
-function formatMonth(m: string): string {
-  if (!m || m.length < 7) return m;
-  const [y, mo] = m.split("-");
-  const date = new Date(parseInt(y), parseInt(mo) - 1);
-  return date.toLocaleString("default", { month: "long", year: "numeric" });
-}
+// ─── Sub-components ───────────────────────────────────────────────────────────
 
 function NzdInput({ field, testId }: { field: object; testId?: string }) {
   return (
@@ -69,21 +78,10 @@ function SectionHeader({ icon, label, note }: { icon: React.ReactNode; label: st
 }
 
 function CalcRow({
-  label,
-  value,
-  dimmed,
-  bold,
-  topBorder,
-  color,
-  prefix = "NZ$",
+  label, value, dimmed, bold, topBorder, color, prefix = "NZ$",
 }: {
-  label: string;
-  value: string;
-  dimmed?: boolean;
-  bold?: boolean;
-  topBorder?: boolean;
-  color?: string;
-  prefix?: string;
+  label: string; value: string; dimmed?: boolean; bold?: boolean;
+  topBorder?: boolean; color?: string; prefix?: string;
 }) {
   return (
     <div className={`flex items-center justify-between text-sm ${topBorder ? "pt-2 mt-1 border-t border-border/40" : ""}`}>
@@ -95,13 +93,10 @@ function CalcRow({
   );
 }
 
-// ─── Batch month select ───────────────────────────────────────────────────────
+// ─── Purchase month select ────────────────────────────────────────────────────
 
-function BatchMonthSelect({
-  value,
-  onChange,
-  batches,
-  noBatchLabel,
+function PurchaseMonthSelect({
+  value, onChange, batches, noBatchLabel,
 }: {
   value: string | null | undefined;
   onChange: (v: string | null) => void;
@@ -121,7 +116,7 @@ function BatchMonthSelect({
         <SelectItem value="none">{noBatchLabel}</SelectItem>
         {sorted.map((b) => (
           <SelectItem key={b.month} value={b.month}>
-            {formatMonth(b.month)}
+            <span>{formatMonth(b.month)}</span>
             <span className="ml-2 text-muted-foreground text-xs tabular-nums">
               NZ${r2(b.shippingPerUnit).toFixed(2)}/unit
             </span>
@@ -142,10 +137,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
   const t             = useT();
 
   const { data: batches = [] } = useListShippingBatches();
-
-  const batchMap = new Map(
-    batches.map((b) => [b.month, r2(b.shippingPerUnit)])
-  );
+  const batchMap = new Map(batches.map((b) => [b.month, r2(b.shippingPerUnit)]));
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -154,38 +146,41 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
           name: product.name, sku: product.sku,
           costRmb: product.costRmb, exchangeRate: product.exchangeRate,
           sellingPrice: product.sellingPrice, stockQuantity: product.stockQuantity,
-          batchMonth: product.batchMonth ?? null,
+          batchMonth: product.batchMonth ?? currentYearMonth(),
         }
-      : { name: "", sku: "", costRmb: 0, exchangeRate: 4.85, sellingPrice: 0, stockQuantity: 0, batchMonth: null },
+      : {
+          name: "", sku: "", costRmb: 0, exchangeRate: 4.85,
+          sellingPrice: 0, stockQuantity: 0,
+          batchMonth: currentYearMonth(),
+        },
   });
 
-  const costRmb      = form.watch("costRmb")      || 0;
-  const exchangeRate = form.watch("exchangeRate")  || 1;
-  const sellingPrice = form.watch("sellingPrice")  || 0;
+  const costRmb      = form.watch("costRmb")     || 0;
+  const exchangeRate = form.watch("exchangeRate") || 1;
+  const sellingPrice = form.watch("sellingPrice") || 0;
   const batchMonth   = form.watch("batchMonth");
 
-  const shippingPerUnit = batchMonth ? (batchMap.get(batchMonth) ?? 0) : 0;
+  const selectedBatch     = batches.find((b) => b.month === batchMonth);
+  const batchExists       = batchMonth ? batchMap.has(batchMonth) : false;
+  const showNoBatchWarn   = !!batchMonth && !batchExists;
+  const shippingPerUnit   = batchMonth ? (batchMap.get(batchMonth) ?? 0) : 0;
+
   const costNzd         = exchangeRate > 0 ? costRmb / exchangeRate : 0;
   const totalLandedCost = costNzd + shippingPerUnit;
   const profitUnit      = sellingPrice - totalLandedCost;
   const margin          = sellingPrice > 0 ? (profitUnit / sellingPrice) * 100 : 0;
 
-  // Suggestion config
   type SuggLevel = "low" | "ok" | "good" | "great";
-  const level: SuggLevel =
-    margin < 30 ? "low" :
-    margin < 40 ? "ok"  :
-    margin < 55 ? "good": "great";
+  const level: SuggLevel = margin < 30 ? "low" : margin < 40 ? "ok" : margin < 55 ? "good" : "great";
 
   const suggConfig: Record<SuggLevel, { label: string; bg: string; text: string; icon: React.ReactNode }> = {
-    low:   { label: t.suggestionLow,   bg: "bg-destructive/8 border-destructive/30",  text: "text-destructive", icon: <TrendingDown className="h-3.5 w-3.5" /> },
-    ok:    { label: t.suggestionOk,    bg: "bg-amber-50 border-amber-200",             text: "text-amber-600",   icon: <Minus className="h-3.5 w-3.5" /> },
-    good:  { label: t.suggestionGood,  bg: "bg-income/8 border-income/30",            text: "text-income",      icon: <TrendingUp className="h-3.5 w-3.5" /> },
-    great: { label: t.suggestionGreat, bg: "bg-primary/8 border-primary/30",          text: "text-primary",     icon: <TrendingUp className="h-3.5 w-3.5" /> },
+    low:   { label: t.suggestionLow,   bg: "bg-destructive/8 border-destructive/30", text: "text-destructive", icon: <TrendingDown className="h-3.5 w-3.5" /> },
+    ok:    { label: t.suggestionOk,    bg: "bg-amber-50 border-amber-200",            text: "text-amber-600",   icon: <Minus className="h-3.5 w-3.5" /> },
+    good:  { label: t.suggestionGood,  bg: "bg-income/8 border-income/30",           text: "text-income",      icon: <TrendingUp className="h-3.5 w-3.5" /> },
+    great: { label: t.suggestionGreat, bg: "bg-primary/8 border-primary/30",         text: "text-primary",     icon: <TrendingUp className="h-3.5 w-3.5" /> },
   };
   const sugg = suggConfig[level];
 
-  // Target prices for the 3 standard margins
   const targets = [
     { pct: 40, price: totalLandedCost > 0 ? totalLandedCost / 0.6 : 0 },
     { pct: 50, price: totalLandedCost > 0 ? totalLandedCost / 0.5 : 0 },
@@ -225,7 +220,6 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        {/* Scrollable body */}
         <div className="space-y-6 max-h-[68vh] overflow-y-auto px-1 pb-1">
 
           {/* ── Section 1: Product Info ───────────────────────────── */}
@@ -301,13 +295,14 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
             </div>
           </div>
 
-          {/* ── Section 3: Shipping Batch ─────────────────────────── */}
+          {/* ── Section 3: Purchase Month ─────────────────────────── */}
           <div className="space-y-3">
             <SectionHeader icon={<Truck className="h-3.5 w-3.5" />} label={t.productBatchMonth} />
+
             <FormField control={form.control} name="batchMonth" render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <BatchMonthSelect
+                  <PurchaseMonthSelect
                     value={field.value ?? null}
                     onChange={field.onChange}
                     batches={batches}
@@ -317,18 +312,30 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
                 <FormMessage />
               </FormItem>
             )} />
-            {batchMonth && batchMap.has(batchMonth) && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
-                <Truck className="h-3 w-3 shrink-0" />
-                <span>
-                  {formatMonth(batchMonth)} — NZ${(batchMap.get(batchMonth) ?? 0).toFixed(2)}/unit
-                  {" "}<span className="italic">({t.shippingFromBatch})</span>
+
+            {/* Matched batch info */}
+            {selectedBatch && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/5 border border-primary/20 text-xs text-primary">
+                <Truck className="h-3.5 w-3.5 shrink-0" />
+                <span className="font-medium">{formatMonth(selectedBatch.month)}</span>
+                <span className="text-muted-foreground">—</span>
+                <span className="tabular-nums font-semibold">NZ${r2(selectedBatch.shippingPerUnit).toFixed(2)}/unit</span>
+                <span className="text-muted-foreground italic ml-auto">
+                  NZ${selectedBatch.totalCostNzd.toFixed(2)} ÷ {selectedBatch.totalUnits} units
                 </span>
+              </div>
+            )}
+
+            {/* No batch warning */}
+            {showNoBatchWarn && (
+              <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                <span>{t.productNoBatchWarning}</span>
               </div>
             )}
           </div>
 
-          {/* ── Section 4: Auto Calculations (read-only) ─────────── */}
+          {/* ── Section 4: Auto Calculations ─────────────────────── */}
           <div className="space-y-3">
             <SectionHeader
               icon={<Calculator className="h-3.5 w-3.5" />}
@@ -336,9 +343,8 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
               note={t.calcReadOnly}
             />
             <div className="rounded-xl border border-border/50 bg-muted/25 divide-y divide-border/30 overflow-hidden">
-              {/* Cost breakdown */}
               <div className="px-4 py-3 space-y-2">
-                <CalcRow label={t.costNzdLabel}       value={costNzd.toFixed(2)}         dimmed />
+                <CalcRow label={t.costNzdLabel}         value={costNzd.toFixed(2)}        dimmed />
                 <CalcRow
                   label={`${t.shippingPerUnitLabel} (${t.shippingFromBatch})`}
                   value={shippingPerUnit.toFixed(2)}
@@ -347,7 +353,6 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
                 />
                 <CalcRow label={t.totalLandedCostLabel} value={totalLandedCost.toFixed(2)} bold topBorder />
               </div>
-              {/* Profit breakdown */}
               <div className="px-4 py-3 space-y-2">
                 <CalcRow
                   label={t.profitUnitLabel}
@@ -358,14 +363,8 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
                 <CalcRow
                   label={t.marginLabel}
                   value={`${margin.toFixed(1)}%`}
-                  bold
-                  prefix=""
-                  color={
-                    margin < 0  ? "text-destructive" :
-                    margin < 30 ? "text-destructive" :
-                    margin < 40 ? "text-amber-500"   :
-                                  "text-income"
-                  }
+                  bold prefix=""
+                  color={margin < 0 ? "text-destructive" : margin < 30 ? "text-destructive" : margin < 40 ? "text-amber-500" : "text-income"}
                 />
               </div>
             </div>
@@ -374,8 +373,6 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
           {/* ── Section 5: Suggestions ───────────────────────────── */}
           <div className="space-y-3">
             <SectionHeader icon={<Lightbulb className="h-3.5 w-3.5" />} label={t.sectionSuggestions} />
-
-            {/* Status badge */}
             {sellingPrice > 0 && (
               <div className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium ${sugg.bg} ${sugg.text}`}>
                 {sugg.icon}
@@ -387,8 +384,6 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
                 )}
               </div>
             )}
-
-            {/* Target price cards */}
             {totalLandedCost > 0 && (
               <div className="grid grid-cols-3 gap-2">
                 {targets.map(({ pct, price }) => {
@@ -396,11 +391,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
                   return (
                     <div
                       key={pct}
-                      className={`rounded-lg border px-3 py-2.5 text-center transition-colors ${
-                        isMatch
-                          ? "border-primary/40 bg-primary/5"
-                          : "border-border/50 bg-muted/20"
-                      }`}
+                      className={`rounded-lg border px-3 py-2.5 text-center transition-colors ${isMatch ? "border-primary/40 bg-primary/5" : "border-border/50 bg-muted/20"}`}
                     >
                       <p className={`text-[10px] font-semibold uppercase tracking-wide mb-1 ${isMatch ? "text-primary" : "text-muted-foreground"}`}>
                         {pct}% {t.suggestionMarginTarget}
@@ -420,7 +411,7 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
 
         </div>
 
-        {/* ── Footer: actions ──────────────────────────────────────── */}
+        {/* Footer */}
         <div className="flex justify-end gap-2 pt-4 mt-2 border-t border-border/40">
           <Button type="button" variant="outline" onClick={onCancel} disabled={isPending} data-testid="button-cancel-product">
             {t.cancel}
