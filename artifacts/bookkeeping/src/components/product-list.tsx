@@ -20,45 +20,89 @@ import { SaleForm } from "./sale-form";
 import { PricingDialog } from "./pricing-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
-import { getSuggestion, getMedian, SUGGESTION_STYLES, type SuggestionKey } from "@/lib/suggestions";
+import { getSuggestion, getMedian, type SuggestionKey } from "@/lib/suggestions";
 
-// Safe number coercion — prevents toFixed crashes on undefined/null API values
+// Safe number coercion
 function safe(v: number | undefined | null, fallback = 0): number {
   const n = Number(v);
   return isNaN(n) ? fallback : n;
 }
-
 function safeFixed(v: number | undefined | null, decimals = 2): string {
   return safe(v).toFixed(decimals);
 }
-
-// Recalculate totalLandedCost client-side for products that may be missing it
 function getLandedCost(p: Product): number {
-  if (p.totalLandedCost != null && !isNaN(Number(p.totalLandedCost))) {
-    return safe(p.totalLandedCost);
-  }
+  if (p.totalLandedCost != null && !isNaN(Number(p.totalLandedCost))) return safe(p.totalLandedCost);
   const costNzd = safe(p.exchangeRate) > 0 ? safe(p.costRmb) / safe(p.exchangeRate) : 0;
   return costNzd + safe(p.chinaShipping) + safe(p.internationalFreight) + safe(p.packaging) + safe(p.platformFee);
 }
 
-function SuggestionChip({ suggKey }: { suggKey: SuggestionKey }) {
+// ─── Suggestion badge config ─────────────────────────────────────────────────
+
+const BADGE_CONFIG: Record<
+  SuggestionKey,
+  { dot: string; badge: string; label: (t: ReturnType<typeof useT>) => string; tip: (t: ReturnType<typeof useT>) => string }
+> = {
+  scale: {
+    dot:   "bg-emerald-500",
+    badge: "bg-emerald-100 text-emerald-800 border-emerald-300",
+    label: (t) => t.suggScale,
+    tip:   (t) => t.suggScaleDesc,
+  },
+  increase_price: {
+    dot:   "bg-blue-500",
+    badge: "bg-blue-100 text-blue-800 border-blue-300",
+    label: (t) => t.suggIncreasePrice,
+    tip:   (t) => t.suggIncreasePriceDesc,
+  },
+  improve_marketing: {
+    dot:   "bg-violet-500",
+    badge: "bg-violet-100 text-violet-800 border-violet-300",
+    label: (t) => t.suggImproveMarketing,
+    tip:   (t) => t.suggImproveMarketingDesc,
+  },
+  consider_removing: {
+    dot:   "bg-red-500",
+    badge: "bg-red-100 text-red-800 border-red-300",
+    label: (t) => t.suggConsiderRemoving,
+    tip:   (t) => t.suggConsiderRemovingDesc,
+  },
+};
+
+function SuggestionBadge({ suggKey }: { suggKey: SuggestionKey }) {
   const t = useT();
-  if (!suggKey) return null;
-  const style = SUGGESTION_STYLES[suggKey];
-  const labels: Record<SuggestionKey, string> = {
-    scale: t.suggScale,
-    increase_price: t.suggIncreasePrice,
-    improve_marketing: t.suggImproveMarketing,
-    consider_removing: t.suggConsiderRemoving,
-  };
+  const cfg = BADGE_CONFIG[suggKey];
+
   return (
-    <span
-      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${style.bg} ${style.text} ${style.border}`}
-    >
-      {labels[suggKey]}
-    </span>
+    <div className="relative group inline-flex">
+      <span
+        className={`
+          inline-flex items-center gap-1.5
+          px-2.5 py-1 rounded-full border
+          text-xs font-semibold whitespace-nowrap
+          cursor-default select-none
+          ${cfg.badge}
+        `}
+      >
+        <span className={`w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
+        {cfg.label(t)}
+      </span>
+
+      {/* Tooltip */}
+      <div className="
+        absolute bottom-full left-1/2 -translate-x-1/2 mb-2
+        hidden group-hover:block
+        z-50 pointer-events-none
+      ">
+        <div className="bg-gray-900 text-white text-xs rounded-lg px-3 py-2 shadow-xl text-center max-w-[200px] leading-snug">
+          {cfg.tip(t)}
+        </div>
+        <div className="w-2.5 h-2.5 bg-gray-900 rotate-45 mx-auto -mt-[5px]" />
+      </div>
+    </div>
   );
 }
+
+// ─── Main component ───────────────────────────────────────────────────────────
 
 export function ProductList() {
   const { data: products, isLoading: loadingProducts } = useListProducts();
@@ -118,7 +162,7 @@ export function ProductList() {
         },
         onError: () => {
           toast({ title: t.failedDeleteProduct, variant: "destructive" });
-        }
+        },
       }
     );
   };
@@ -137,23 +181,24 @@ export function ProductList() {
               <TableHead className="text-right">{t.colStock}</TableHead>
               <TableHead className="text-right">{t.colProfitUnit}</TableHead>
               <TableHead className="text-right">{t.colMargin}</TableHead>
-              <TableHead className="text-right w-[150px]">{t.colActions}</TableHead>
+              <TableHead>{t.colSuggestion}</TableHead>
+              <TableHead className="text-right w-[140px]">{t.colActions}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {products.map((product) => {
-              const landedCost   = getLandedCost(product);
-              const costNzd      = safe(product.costNzd);
-              const sellingPrice = safe(product.sellingPrice);
+              const landedCost    = getLandedCost(product);
+              const costNzd       = safe(product.costNzd);
+              const sellingPrice  = safe(product.sellingPrice);
               const profitPerUnit = sellingPrice - landedCost;
               const profitMargin  = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
               const hasExtraFees  = landedCost > costNzd + 0.005;
+              const isLowStock    = product.stockQuantity <= 5;
 
-              const isLowStock = product.stockQuantity <= 5;
               const marginClass =
-                profitMargin < 0   ? "text-destructive font-medium" :
-                profitMargin < 10  ? "text-amber-500 font-medium" :
-                                     "text-income font-medium";
+                profitMargin < 0  ? "text-destructive font-medium" :
+                profitMargin < 10 ? "text-amber-500 font-medium"   :
+                                    "text-income font-medium";
               const profitClass = profitPerUnit < 0 ? "text-destructive font-medium" : "text-income font-medium";
 
               const suggestion = getSuggestion(
@@ -164,21 +209,27 @@ export function ProductList() {
 
               return (
                 <TableRow key={product.id} data-testid={`row-product-${product.id}`}>
-                  <TableCell className="font-medium">
-                    <div className="flex flex-col gap-1">
-                      <span>{product.name}</span>
-                      {suggestion && <SuggestionChip suggKey={suggestion} />}
-                    </div>
-                  </TableCell>
+                  {/* Name */}
+                  <TableCell className="font-medium">{product.name}</TableCell>
+
+                  {/* SKU */}
                   <TableCell className="text-muted-foreground text-xs">{product.sku}</TableCell>
+
+                  {/* Cost RMB */}
                   <TableCell className="text-right tabular-nums">¥{safeFixed(product.costRmb)}</TableCell>
+
+                  {/* Landed Cost */}
                   <TableCell className="text-right tabular-nums text-xs">
                     <div>NZ${landedCost.toFixed(2)}</div>
                     {hasExtraFees && (
                       <div className="text-muted-foreground">NZ${costNzd.toFixed(2)} + fees</div>
                     )}
                   </TableCell>
+
+                  {/* Selling Price */}
                   <TableCell className="text-right tabular-nums">NZ${safeFixed(product.sellingPrice)}</TableCell>
+
+                  {/* Stock */}
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       {isLowStock && <AlertCircle className="w-4 h-4 text-destructive" />}
@@ -187,17 +238,30 @@ export function ProductList() {
                       </span>
                     </div>
                   </TableCell>
+
+                  {/* Profit/Unit */}
                   <TableCell className={`text-right tabular-nums ${profitClass}`}>
                     {profitPerUnit < 0 ? "-" : ""}NZ${Math.abs(profitPerUnit).toFixed(2)}
                   </TableCell>
+
+                  {/* Margin */}
                   <TableCell className={`text-right tabular-nums ${marginClass}`}>
                     {profitMargin.toFixed(1)}%
                   </TableCell>
+
+                  {/* Suggestion — dedicated column */}
+                  <TableCell>
+                    {suggestion
+                      ? <SuggestionBadge suggKey={suggestion} />
+                      : <span className="text-muted-foreground text-xs">—</span>
+                    }
+                  </TableCell>
+
+                  {/* Actions */}
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button
-                        variant="ghost"
-                        size="icon"
+                        variant="ghost" size="icon"
                         className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
                         onClick={() => setPricingProduct(product)}
                         title={t.pricingTitle}
@@ -206,8 +270,7 @@ export function ProductList() {
                         <TrendingUp className="h-4 w-4" />
                       </Button>
                       <Button
-                        variant="ghost"
-                        size="icon"
+                        variant="ghost" size="icon"
                         className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10"
                         onClick={() => setSellingProduct(product)}
                         title={t.recordSale}
@@ -216,8 +279,7 @@ export function ProductList() {
                         <ShoppingCart className="h-4 w-4" />
                       </Button>
                       <Button
-                        variant="ghost"
-                        size="icon"
+                        variant="ghost" size="icon"
                         className="h-8 w-8"
                         onClick={() => setEditingProduct(product)}
                         title={t.editProduct}
@@ -226,8 +288,7 @@ export function ProductList() {
                         <Edit className="h-4 w-4" />
                       </Button>
                       <Button
-                        variant="ghost"
-                        size="icon"
+                        variant="ghost" size="icon"
                         className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={() => setDeletingProduct(product)}
                         title={t.delete}
@@ -248,9 +309,7 @@ export function ProductList() {
 
       <Dialog open={!!editingProduct} onOpenChange={(open) => !open && setEditingProduct(null)}>
         <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>{t.editProduct}</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>{t.editProduct}</DialogTitle></DialogHeader>
           {editingProduct && (
             <ProductForm
               product={editingProduct}
