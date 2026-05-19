@@ -6,7 +6,7 @@ import { createContext } from "react";
 // (one old, one new), making the hook see null and throwing the
 // "must be used within LanguageProvider" error.
 if (import.meta.hot) {
-  import.meta.hot.decline();
+  import.meta.hot.invalidate();
 }
 
 export type Lang = "en" | "zh";
@@ -39,22 +39,18 @@ export const translations = {
     categoryPlaceholder: "Select a category",
     // Income categories
     catProductSales: "Product Sales",
-    catRefundReceived: "Refund Received",
     catOtherIncome: "Other Income",
     // Expense categories
     catInventoryPurchase: "Inventory Purchase",
-    catShippingFreight: "Shipping / Freight",
+    catInternationalFreight: "International Freight",
+    catNZShipping: "NZ Shipping",
     catPackaging: "Packaging",
-    catCustomsImportFees: "Customs / Import Fees",
-    catAdvertisingMarketing: "Advertising / Marketing",
+    catAdvertising: "Advertising",
     catShopifyFees: "Shopify Fees",
-    catPaymentProcessingFees: "Payment Processing Fees",
-    catWebsiteSoftware: "Website / Software",
     catDomainHosting: "Domain / Hosting",
     catUtilities: "Utilities",
-    catStorageWarehouse: "Storage / Warehouse",
-    catOfficeSupplies: "Office Supplies",
-    catFuelTransport: "Fuel / Transport",
+    catRentStorage: "Rent / Storage",
+    catEquipment: "Equipment",
     catMiscellaneous: "Miscellaneous",
     saveRecord: "Save Record",
     saving: "Saving...",
@@ -436,22 +432,18 @@ export const translations = {
     categoryPlaceholder: "请选择分类",
     // Income categories
     catProductSales: "产品销售",
-    catRefundReceived: "退款收入",
     catOtherIncome: "其他收入",
     // Expense categories
     catInventoryPurchase: "库存采购",
-    catShippingFreight: "运费 / 货运",
+    catInternationalFreight: "国际运费",
+    catNZShipping: "本地快递",
     catPackaging: "包装",
-    catCustomsImportFees: "关税 / 进口费",
-    catAdvertisingMarketing: "广告 / 营销",
+    catAdvertising: "广告",
     catShopifyFees: "Shopify 手续费",
-    catPaymentProcessingFees: "支付手续费",
-    catWebsiteSoftware: "网站 / 软件",
     catDomainHosting: "域名 / 托管",
     catUtilities: "水电煤",
-    catStorageWarehouse: "仓储 / 仓库",
-    catOfficeSupplies: "办公用品",
-    catFuelTransport: "油费 / 交通",
+    catRentStorage: "租金 / 仓储",
+    catEquipment: "设备",
     catMiscellaneous: "杂项",
     saveRecord: "保存",
     saving: "保存中...",

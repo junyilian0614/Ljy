@@ -42,24 +42,20 @@ import { useT } from "@/lib/i18n";
 
 const INCOME_CATEGORIES = [
   "Product Sales",
-  "Refund Received",
   "Other Income",
 ] as const;
 
 const EXPENSE_CATEGORIES = [
   "Inventory Purchase",
-  "Shipping / Freight",
+  "International Freight",
+  "NZ Shipping",
   "Packaging",
-  "Customs / Import Fees",
-  "Advertising / Marketing",
+  "Advertising",
   "Shopify Fees",
-  "Payment Processing Fees",
-  "Website / Software",
   "Domain / Hosting",
   "Utilities",
-  "Storage / Warehouse",
-  "Office Supplies",
-  "Fuel / Transport",
+  "Rent / Storage",
+  "Equipment",
   "Miscellaneous",
 ] as const;
 
@@ -81,31 +77,25 @@ const formSchema = z.object({
 // ─── Category label map ───────────────────────────────────────────────────────
 
 type CatKey =
-  | "catProductSales" | "catRefundReceived" | "catOtherIncome"
-  | "catInventoryPurchase" | "catShippingFreight" | "catPackaging"
-  | "catCustomsImportFees" | "catAdvertisingMarketing" | "catShopifyFees"
-  | "catPaymentProcessingFees" | "catWebsiteSoftware" | "catDomainHosting"
-  | "catUtilities" | "catStorageWarehouse" | "catOfficeSupplies"
-  | "catFuelTransport" | "catMiscellaneous";
+  | "catProductSales" | "catOtherIncome"
+  | "catInventoryPurchase" | "catInternationalFreight" | "catNZShipping"
+  | "catPackaging" | "catAdvertising" | "catShopifyFees" | "catDomainHosting"
+  | "catUtilities" | "catRentStorage" | "catEquipment" | "catMiscellaneous";
 
 const CATEGORY_KEY: Record<AnyCategory, CatKey> = {
-  "Product Sales":            "catProductSales",
-  "Refund Received":          "catRefundReceived",
-  "Other Income":             "catOtherIncome",
-  "Inventory Purchase":       "catInventoryPurchase",
-  "Shipping / Freight":       "catShippingFreight",
-  "Packaging":                "catPackaging",
-  "Customs / Import Fees":    "catCustomsImportFees",
-  "Advertising / Marketing":  "catAdvertisingMarketing",
-  "Shopify Fees":             "catShopifyFees",
-  "Payment Processing Fees":  "catPaymentProcessingFees",
-  "Website / Software":       "catWebsiteSoftware",
-  "Domain / Hosting":         "catDomainHosting",
-  "Utilities":                "catUtilities",
-  "Storage / Warehouse":      "catStorageWarehouse",
-  "Office Supplies":          "catOfficeSupplies",
-  "Fuel / Transport":         "catFuelTransport",
-  "Miscellaneous":            "catMiscellaneous",
+  "Product Sales":         "catProductSales",
+  "Other Income":          "catOtherIncome",
+  "Inventory Purchase":    "catInventoryPurchase",
+  "International Freight": "catInternationalFreight",
+  "NZ Shipping":           "catNZShipping",
+  "Packaging":             "catPackaging",
+  "Advertising":           "catAdvertising",
+  "Shopify Fees":          "catShopifyFees",
+  "Domain / Hosting":      "catDomainHosting",
+  "Utilities":             "catUtilities",
+  "Rent / Storage":        "catRentStorage",
+  "Equipment":             "catEquipment",
+  "Miscellaneous":         "catMiscellaneous",
 };
 
 // ─── Receipt uploader ─────────────────────────────────────────────────────────
