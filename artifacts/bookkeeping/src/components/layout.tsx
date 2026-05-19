@@ -35,8 +35,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 { href: "/transactions",   label: t.navTransactions,   icon: <BookOpen className="w-4 h-4 shrink-0" />,       testId: "nav-transactions" },
                 { href: "/inventory",      label: t.navInventory,      icon: <Package className="w-4 h-4 shrink-0" />,        testId: "nav-inventory" },
                 { href: "/profit-analysis",label: t.navProfitAnalysis, icon: <TrendingUp className="w-4 h-4 shrink-0" />,    testId: "nav-profit-analysis" },
-                { href: "/data",           label: t.navData,           icon: <ShieldCheck className="w-4 h-4 shrink-0" />,    testId: "nav-data" },
                 { href: "/tax-report",     label: t.navTax,            icon: <Calculator className="w-4 h-4 shrink-0" />,     testId: "nav-tax" },
+                { href: "/data",           label: t.navData,           icon: <ShieldCheck className="w-4 h-4 shrink-0" />,    testId: "nav-data" },
               ].map(({ href, label, icon, testId }) => (
                 <Link
                   key={href}
