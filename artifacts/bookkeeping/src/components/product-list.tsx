@@ -195,16 +195,14 @@ export function ProductList() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t.colName}</TableHead>
-              <TableHead>{t.colSku}</TableHead>
-              <TableHead className="text-right">{t.colCostRmb}</TableHead>
-              <TableHead className="text-right">{t.colLandedCost}</TableHead>
-              <TableHead className="text-right">{t.colPriceNzd}</TableHead>
-              <TableHead className="text-right">{t.colStock}</TableHead>
-              <TableHead className="text-right">{t.colProfitUnit}</TableHead>
-              <TableHead className="text-right">{t.colMargin}</TableHead>
-              <TableHead>{t.colSuggestion}</TableHead>
-              <TableHead className="text-right w-[140px]">{t.colActions}</TableHead>
+              <TableHead className="min-w-[160px]">{t.colName}</TableHead>
+              <TableHead className="text-right w-20">{t.colStock}</TableHead>
+              <TableHead className="text-right w-28">{t.colPriceNzd}</TableHead>
+              <TableHead className="text-right w-28">{t.colLandedCost}</TableHead>
+              <TableHead className="text-right w-28">{t.colProfitUnit}</TableHead>
+              <TableHead className="text-right w-20">{t.colMargin}</TableHead>
+              <TableHead className="min-w-[200px]">{t.colSuggestion}</TableHead>
+              <TableHead className="text-right w-[120px]">{t.colActions}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -213,39 +211,60 @@ export function ProductList() {
               const hasExtraFees = landedCost > costNzd + 0.005;
               const isLowStock   = product.stockQuantity <= 5;
 
+              const marginNum = profitMargin;
               const marginClass =
-                profitMargin < 0  ? "text-destructive font-medium" :
-                profitMargin < 10 ? "text-amber-500 font-medium"   :
-                                    "text-income font-medium";
-              const profitClass = profitPerUnit < 0 ? "text-destructive font-medium" : "text-income font-medium";
+                marginNum < 0  ? "text-destructive font-bold tabular-nums" :
+                marginNum < 10 ? "text-amber-500 font-bold tabular-nums"   :
+                                 "text-income font-bold tabular-nums";
+              const profitClass = profitPerUnit < 0
+                ? "text-destructive font-bold tabular-nums"
+                : "text-income font-bold tabular-nums";
 
               return (
-                <TableRow key={product.id} data-testid={`row-product-${product.id}`}>
-                  <TableCell className="font-medium">{product.name}</TableCell>
-                  <TableCell className="text-muted-foreground text-xs">{product.sku}</TableCell>
-                  <TableCell className="text-right tabular-nums">¥{safeFixed(product.costRmb)}</TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">
-                    <div>NZ${landedCost.toFixed(2)}</div>
-                    {hasExtraFees && (
-                      <div className="text-muted-foreground">NZ${costNzd.toFixed(2)} + fees</div>
-                    )}
+                <TableRow key={product.id} data-testid={`row-product-${product.id}`} className="align-middle">
+                  {/* Name — SKU + RMB cost tucked underneath */}
+                  <TableCell className="py-3">
+                    <p className="font-semibold text-sm leading-tight">{product.name}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
+                      {product.sku}&ensp;·&ensp;¥{safeFixed(product.costRmb)} RMB
+                    </p>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">NZ${safeFixed(product.sellingPrice)}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      {isLowStock && <AlertCircle className="w-4 h-4 text-destructive" />}
-                      <span className={`tabular-nums ${isLowStock ? "text-destructive font-bold" : ""}`}>
+
+                  {/* Stock */}
+                  <TableCell className="text-right py-3">
+                    <div className="flex items-center justify-end gap-1.5">
+                      {isLowStock && <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />}
+                      <span className={`tabular-nums font-semibold ${isLowStock ? "text-destructive" : ""}`}>
                         {product.stockQuantity}
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell className={`text-right tabular-nums ${profitClass}`}>
+
+                  {/* Price */}
+                  <TableCell className="text-right tabular-nums font-medium py-3">
+                    NZ${safeFixed(product.sellingPrice)}
+                  </TableCell>
+
+                  {/* Landed Cost */}
+                  <TableCell className="text-right py-3">
+                    <p className="tabular-nums font-medium text-sm">NZ${landedCost.toFixed(2)}</p>
+                    {hasExtraFees && (
+                      <p className="text-[11px] text-muted-foreground tabular-nums">NZ${costNzd.toFixed(2)} + fees</p>
+                    )}
+                  </TableCell>
+
+                  {/* Profit/Unit */}
+                  <TableCell className={`text-right py-3 ${profitClass}`}>
                     {profitPerUnit < 0 ? "-" : ""}NZ${Math.abs(profitPerUnit).toFixed(2)}
                   </TableCell>
-                  <TableCell className={`text-right tabular-nums ${marginClass}`}>
+
+                  {/* Margin */}
+                  <TableCell className={`text-right py-3 ${marginClass}`}>
                     {profitMargin.toFixed(1)}%
                   </TableCell>
-                  <TableCell>
+
+                  {/* Suggestion — visually dominant */}
+                  <TableCell className="py-3">
                     {suggestion
                       ? <SuggestionBadge suggKey={suggestion} />
                       : <span className="text-muted-foreground text-xs">—</span>
