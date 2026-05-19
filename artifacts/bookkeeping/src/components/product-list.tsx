@@ -42,15 +42,21 @@ function getLandedCost(p: Product): number {
 // ─── Suggestion badge ─────────────────────────────────────────────────────────
 
 function SuggestionBadge({ suggKey }: { suggKey: SuggestionKey }) {
-  const t = useT();
+  const t        = useT();
   const priority = SUGGESTION_PRIORITY[suggKey];
   const style    = PRIORITY_STYLES[priority];
 
-  const actionLabel: Record<SuggestionKey, string> = {
+  const suggLabel:  Record<SuggestionKey, string> = {
     scale:             t.suggScale,
     increase_price:    t.suggIncreasePrice,
     improve_marketing: t.suggImproveMarketing,
     consider_removing: t.suggConsiderRemoving,
+  };
+  const actionHint: Record<SuggestionKey, string> = {
+    scale:             t.suggScaleAction,
+    increase_price:    t.suggIncreasePriceAction,
+    improve_marketing: t.suggImproveMarketingAction,
+    consider_removing: t.suggConsiderRemovingAction,
   };
   const tipLabel: Record<SuggestionKey, string> = {
     scale:             t.suggScaleDesc,
@@ -65,26 +71,31 @@ function SuggestionBadge({ suggKey }: { suggKey: SuggestionKey }) {
   };
 
   return (
-    <div className="relative group inline-flex flex-col gap-0.5">
-      {/* Badge */}
-      <span className={`
-        inline-flex items-center gap-1.5
-        px-2.5 py-1 rounded-full border
-        text-xs font-semibold whitespace-nowrap
-        cursor-default select-none
+    <div className="relative group inline-flex">
+      {/* Card-style badge: three parts stacked compactly */}
+      <div className={`
+        inline-flex flex-col gap-0.5
+        px-2.5 py-1.5 rounded-xl border
+        cursor-default select-none min-w-[160px]
         ${style.badge}
       `}>
-        <span className="text-sm leading-none">{style.icon}</span>
-        <span className="opacity-70 font-medium">{priorityLabel[priority]}</span>
-        <span className="mx-0.5 opacity-40">·</span>
-        <span>{actionLabel[suggKey]}</span>
-      </span>
+        {/* Row 1: icon + priority + separator + suggestion */}
+        <div className="flex items-center gap-1.5 text-xs font-semibold">
+          <span className="leading-none">{style.icon}</span>
+          <span className="opacity-75">{priorityLabel[priority]}</span>
+          <span className="opacity-30">·</span>
+          <span>{suggLabel[suggKey]}</span>
+        </div>
+        {/* Row 2: action hint */}
+        <div className="text-[11px] font-medium opacity-60 leading-tight pl-0.5">
+          → {actionHint[suggKey]}
+        </div>
+      </div>
 
-      {/* Hover tooltip */}
+      {/* Hover tooltip — reasoning behind suggestion */}
       <div className="
         absolute bottom-full left-1/2 -translate-x-1/2 mb-2
-        hidden group-hover:block
-        z-50 pointer-events-none
+        hidden group-hover:block z-50 pointer-events-none
       ">
         <div className="bg-gray-900 text-white text-xs rounded-lg px-3 py-2 shadow-xl text-center max-w-[210px] leading-snug">
           {tipLabel[suggKey]}
