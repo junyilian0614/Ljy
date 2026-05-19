@@ -2,16 +2,14 @@ import { useListProducts, useDeleteProduct, useListTransactions, getListProducts
 import type { Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Edit, ShoppingCart, Trash2, TrendingUp } from "lucide-react";
 import { useState, useMemo } from "react";
@@ -20,9 +18,14 @@ import { SaleForm } from "./sale-form";
 import { PricingDialog } from "./pricing-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
-import { getSuggestion, getMedian, type SuggestionKey } from "@/lib/suggestions";
+import {
+  getSuggestion, getMedian,
+  SUGGESTION_PRIORITY, PRIORITY_ORDER, PRIORITY_STYLES,
+  type SuggestionKey,
+} from "@/lib/suggestions";
 
-// Safe number coercion
+// ─── Safe number helpers ──────────────────────────────────────────────────────
+
 function safe(v: number | undefined | null, fallback = 0): number {
   const n = Number(v);
   return isNaN(n) ? fallback : n;
@@ -36,65 +39,55 @@ function getLandedCost(p: Product): number {
   return costNzd + safe(p.chinaShipping) + safe(p.internationalFreight) + safe(p.packaging) + safe(p.platformFee);
 }
 
-// ─── Suggestion badge config ─────────────────────────────────────────────────
-
-const BADGE_CONFIG: Record<
-  SuggestionKey,
-  { dot: string; badge: string; label: (t: ReturnType<typeof useT>) => string; tip: (t: ReturnType<typeof useT>) => string }
-> = {
-  scale: {
-    dot:   "bg-emerald-500",
-    badge: "bg-emerald-100 text-emerald-800 border-emerald-300",
-    label: (t) => t.suggScale,
-    tip:   (t) => t.suggScaleDesc,
-  },
-  increase_price: {
-    dot:   "bg-blue-500",
-    badge: "bg-blue-100 text-blue-800 border-blue-300",
-    label: (t) => t.suggIncreasePrice,
-    tip:   (t) => t.suggIncreasePriceDesc,
-  },
-  improve_marketing: {
-    dot:   "bg-violet-500",
-    badge: "bg-violet-100 text-violet-800 border-violet-300",
-    label: (t) => t.suggImproveMarketing,
-    tip:   (t) => t.suggImproveMarketingDesc,
-  },
-  consider_removing: {
-    dot:   "bg-red-500",
-    badge: "bg-red-100 text-red-800 border-red-300",
-    label: (t) => t.suggConsiderRemoving,
-    tip:   (t) => t.suggConsiderRemovingDesc,
-  },
-};
+// ─── Suggestion badge ─────────────────────────────────────────────────────────
 
 function SuggestionBadge({ suggKey }: { suggKey: SuggestionKey }) {
   const t = useT();
-  const cfg = BADGE_CONFIG[suggKey];
+  const priority = SUGGESTION_PRIORITY[suggKey];
+  const style    = PRIORITY_STYLES[priority];
+
+  const actionLabel: Record<SuggestionKey, string> = {
+    scale:             t.suggScale,
+    increase_price:    t.suggIncreasePrice,
+    improve_marketing: t.suggImproveMarketing,
+    consider_removing: t.suggConsiderRemoving,
+  };
+  const tipLabel: Record<SuggestionKey, string> = {
+    scale:             t.suggScaleDesc,
+    increase_price:    t.suggIncreasePriceDesc,
+    improve_marketing: t.suggImproveMarketingDesc,
+    consider_removing: t.suggConsiderRemovingDesc,
+  };
+  const priorityLabel: Record<string, string> = {
+    high:   t.priorityHigh,
+    medium: t.priorityMedium,
+    low:    t.priorityLow,
+  };
 
   return (
-    <div className="relative group inline-flex">
-      <span
-        className={`
-          inline-flex items-center gap-1.5
-          px-2.5 py-1 rounded-full border
-          text-xs font-semibold whitespace-nowrap
-          cursor-default select-none
-          ${cfg.badge}
-        `}
-      >
-        <span className={`w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
-        {cfg.label(t)}
+    <div className="relative group inline-flex flex-col gap-0.5">
+      {/* Badge */}
+      <span className={`
+        inline-flex items-center gap-1.5
+        px-2.5 py-1 rounded-full border
+        text-xs font-semibold whitespace-nowrap
+        cursor-default select-none
+        ${style.badge}
+      `}>
+        <span className="text-sm leading-none">{style.icon}</span>
+        <span className="opacity-70 font-medium">{priorityLabel[priority]}</span>
+        <span className="mx-0.5 opacity-40">·</span>
+        <span>{actionLabel[suggKey]}</span>
       </span>
 
-      {/* Tooltip */}
+      {/* Hover tooltip */}
       <div className="
         absolute bottom-full left-1/2 -translate-x-1/2 mb-2
         hidden group-hover:block
         z-50 pointer-events-none
       ">
-        <div className="bg-gray-900 text-white text-xs rounded-lg px-3 py-2 shadow-xl text-center max-w-[200px] leading-snug">
-          {cfg.tip(t)}
+        <div className="bg-gray-900 text-white text-xs rounded-lg px-3 py-2 shadow-xl text-center max-w-[210px] leading-snug">
+          {tipLabel[suggKey]}
         </div>
         <div className="w-2.5 h-2.5 bg-gray-900 rotate-45 mx-auto -mt-[5px]" />
       </div>
@@ -108,14 +101,14 @@ export function ProductList() {
   const { data: products, isLoading: loadingProducts } = useListProducts();
   const { data: transactions = [] } = useListTransactions();
   const deleteProduct = useDeleteProduct();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const t = useT();
+  const queryClient   = useQueryClient();
+  const { toast }     = useToast();
+  const t             = useT();
 
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [sellingProduct, setSellingProduct] = useState<Product | null>(null);
+  const [editingProduct,  setEditingProduct]  = useState<Product | null>(null);
+  const [sellingProduct,  setSellingProduct]  = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
-  const [pricingProduct, setPricingProduct] = useState<Product | null>(null);
+  const [pricingProduct,  setPricingProduct]  = useState<Product | null>(null);
 
   const unitsSoldMap = useMemo(() => {
     const map: Record<number, number> = {};
@@ -131,6 +124,26 @@ export function ProductList() {
     if (!products) return 0;
     return getMedian(products.map((p) => unitsSoldMap[p.id] ?? 0));
   }, [products, unitsSoldMap]);
+
+  // Enrich products with computed values, then sort by priority (high → low)
+  const sortedProducts = useMemo(() => {
+    if (!products) return [];
+    return products
+      .map((p) => {
+        const landedCost    = getLandedCost(p);
+        const sellingPrice  = safe(p.sellingPrice);
+        const profitPerUnit = sellingPrice - landedCost;
+        const profitMargin  = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
+        const suggestion    = getSuggestion(
+          safe(p.profitMargin, profitMargin),
+          unitsSoldMap[p.id] ?? 0,
+          medianSales
+        );
+        const priorityWeight = suggestion ? PRIORITY_ORDER[SUGGESTION_PRIORITY[suggestion]] : 0;
+        return { p, landedCost, profitPerUnit, profitMargin, suggestion, priorityWeight };
+      })
+      .sort((a, b) => b.priorityWeight - a.priorityWeight);
+  }, [products, unitsSoldMap, medianSales]);
 
   if (loadingProducts) {
     return (
@@ -160,9 +173,7 @@ export function ProductList() {
           toast({ title: t.productDeleted });
           setDeletingProduct(null);
         },
-        onError: () => {
-          toast({ title: t.failedDeleteProduct, variant: "destructive" });
-        },
+        onError: () => toast({ title: t.failedDeleteProduct, variant: "destructive" }),
       }
     );
   };
@@ -186,14 +197,10 @@ export function ProductList() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {products.map((product) => {
-              const landedCost    = getLandedCost(product);
-              const costNzd       = safe(product.costNzd);
-              const sellingPrice  = safe(product.sellingPrice);
-              const profitPerUnit = sellingPrice - landedCost;
-              const profitMargin  = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
-              const hasExtraFees  = landedCost > costNzd + 0.005;
-              const isLowStock    = product.stockQuantity <= 5;
+            {sortedProducts.map(({ p: product, landedCost, profitPerUnit, profitMargin, suggestion }) => {
+              const costNzd      = safe(product.costNzd);
+              const hasExtraFees = landedCost > costNzd + 0.005;
+              const isLowStock   = product.stockQuantity <= 5;
 
               const marginClass =
                 profitMargin < 0  ? "text-destructive font-medium" :
@@ -201,35 +208,18 @@ export function ProductList() {
                                     "text-income font-medium";
               const profitClass = profitPerUnit < 0 ? "text-destructive font-medium" : "text-income font-medium";
 
-              const suggestion = getSuggestion(
-                safe(product.profitMargin, profitMargin),
-                unitsSoldMap[product.id] ?? 0,
-                medianSales
-              );
-
               return (
                 <TableRow key={product.id} data-testid={`row-product-${product.id}`}>
-                  {/* Name */}
                   <TableCell className="font-medium">{product.name}</TableCell>
-
-                  {/* SKU */}
                   <TableCell className="text-muted-foreground text-xs">{product.sku}</TableCell>
-
-                  {/* Cost RMB */}
                   <TableCell className="text-right tabular-nums">¥{safeFixed(product.costRmb)}</TableCell>
-
-                  {/* Landed Cost */}
                   <TableCell className="text-right tabular-nums text-xs">
                     <div>NZ${landedCost.toFixed(2)}</div>
                     {hasExtraFees && (
                       <div className="text-muted-foreground">NZ${costNzd.toFixed(2)} + fees</div>
                     )}
                   </TableCell>
-
-                  {/* Selling Price */}
                   <TableCell className="text-right tabular-nums">NZ${safeFixed(product.sellingPrice)}</TableCell>
-
-                  {/* Stock */}
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       {isLowStock && <AlertCircle className="w-4 h-4 text-destructive" />}
@@ -238,26 +228,18 @@ export function ProductList() {
                       </span>
                     </div>
                   </TableCell>
-
-                  {/* Profit/Unit */}
                   <TableCell className={`text-right tabular-nums ${profitClass}`}>
                     {profitPerUnit < 0 ? "-" : ""}NZ${Math.abs(profitPerUnit).toFixed(2)}
                   </TableCell>
-
-                  {/* Margin */}
                   <TableCell className={`text-right tabular-nums ${marginClass}`}>
                     {profitMargin.toFixed(1)}%
                   </TableCell>
-
-                  {/* Suggestion — dedicated column */}
                   <TableCell>
                     {suggestion
                       ? <SuggestionBadge suggKey={suggestion} />
                       : <span className="text-muted-foreground text-xs">—</span>
                     }
                   </TableCell>
-
-                  {/* Actions */}
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button
