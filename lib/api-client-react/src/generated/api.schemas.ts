@@ -61,10 +61,7 @@ export interface Product {
   costRmb: number;
   exchangeRate: number;
   costNzd: number;
-  chinaShipping: number;
-  internationalFreight: number;
-  packaging: number;
-  platformFee: number;
+  shippingPerUnit: number;
   totalLandedCost: number;
   sellingPrice: number;
   stockQuantity: number;
@@ -78,10 +75,6 @@ export interface ProductInput {
   sku: string;
   costRmb: number;
   exchangeRate: number;
-  chinaShipping?: number;
-  internationalFreight?: number;
-  packaging?: number;
-  platformFee?: number;
   sellingPrice: number;
   stockQuantity: number;
 }
@@ -94,6 +87,21 @@ export interface SaleInput {
 export interface SaleResult {
   product: Product;
   transaction: Transaction;
+}
+
+export interface ShippingBatch {
+  id: number;
+  totalCostNzd: number;
+  totalQuantity: number;
+  shippingPerUnit: number;
+  notes: string;
+  createdAt: string;
+}
+
+export interface ShippingBatchInput {
+  totalCostNzd: number;
+  totalQuantity: number;
+  notes?: string;
 }
 
 export interface ErrorResponse {

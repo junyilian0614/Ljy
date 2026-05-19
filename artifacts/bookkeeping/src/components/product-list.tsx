@@ -33,11 +33,6 @@ function safe(v: number | undefined | null, fallback = 0): number {
 function safeFixed(v: number | undefined | null, decimals = 2): string {
   return safe(v).toFixed(decimals);
 }
-function getLandedCost(p: Product): number {
-  if (p.totalLandedCost != null && !isNaN(Number(p.totalLandedCost))) return safe(p.totalLandedCost);
-  const costNzd = safe(p.exchangeRate) > 0 ? safe(p.costRmb) / safe(p.exchangeRate) : 0;
-  return costNzd + safe(p.chinaShipping) + safe(p.internationalFreight) + safe(p.packaging) + safe(p.platformFee);
-}
 
 // ─── Suggestion badge ─────────────────────────────────────────────────────────
 
@@ -142,12 +137,11 @@ export function ProductList() {
     if (!products) return [];
     return products
       .map((p) => {
-        const landedCost    = getLandedCost(p);
-        const sellingPrice  = safe(p.sellingPrice);
-        const profitPerUnit = sellingPrice - landedCost;
-        const profitMargin  = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
+        const landedCost    = safe(p.totalLandedCost);
+        const profitPerUnit = safe(p.profitPerUnit);
+        const profitMargin  = safe(p.profitMargin);
         const suggestion    = getSuggestion(
-          safe(p.profitMargin, profitMargin),
+          profitMargin,
           unitsSoldMap[p.id] ?? 0,
           medianSales
         );
@@ -313,9 +307,9 @@ export function ProductList() {
           </TableHeader>
           <TableBody>
             {sortedProducts.map(({ p: product, landedCost, profitPerUnit, profitMargin, suggestion }) => {
-              const costNzd      = safe(product.costNzd);
-              const hasExtraFees = landedCost > costNzd + 0.005;
-              const isLowStock   = product.stockQuantity <= 5;
+              const shippingPerUnit = safe(product.shippingPerUnit);
+              const hasShipping     = shippingPerUnit > 0.005;
+              const isLowStock      = product.stockQuantity <= 5;
 
               const marginNum = profitMargin;
               const marginClass =
@@ -354,8 +348,10 @@ export function ProductList() {
                   {/* Landed Cost */}
                   <TableCell className="text-right py-3">
                     <p className="tabular-nums font-medium text-sm">NZ${landedCost.toFixed(2)}</p>
-                    {hasExtraFees && (
-                      <p className="text-[11px] text-muted-foreground tabular-nums">NZ${costNzd.toFixed(2)} + fees</p>
+                    {hasShipping && (
+                      <p className="text-[11px] text-muted-foreground tabular-nums">
+                        incl. NZ${shippingPerUnit.toFixed(2)} shipping
+                      </p>
                     )}
                   </TableCell>
 

@@ -270,12 +270,21 @@ export const translations = {
     dsFileReady: "File ready",
 
     // Product cost breakdown
-    costBreakdownTitle: "Cost Breakdown",
-    chinaShippingLabel: "China Shipping (NZD)",
-    intlFreightLabel: "International Freight (NZD)",
-    packagingLabel: "Packaging (NZD)",
-    platformFeeLabel: "Platform / Payment Fee (NZD)",
     totalLandedCostLabel: "Total Landed Cost",
+    shippingPerUnitLabel: "Shipping per unit",
+    shippingFromBatch: "from current batch",
+    shippingNoBatch: "No shipping batch — NZ$0.00 per unit",
+    shippingBatchTitle: "Shipping Batches",
+    shippingBatchSubtitle: "Enter total shipping cost and units — cost is split automatically per unit across all products",
+    shippingTotalCost: "Total Shipping Cost (NZD)",
+    shippingTotalQty: "Total Units Shipped",
+    shippingNotes: "Notes (optional)",
+    shippingAddBatch: "Add Batch",
+    shippingCurrentRate: "Current rate",
+    shippingBatchAdded: "Shipping batch added",
+    shippingBatchDeleted: "Shipping batch removed",
+    shippingBatchEmpty: "No shipping batches yet",
+    shippingBatchHistory: "Batch History",
     colLandedCost: "Landed Cost",
 
     // Tax Report
@@ -580,12 +589,21 @@ export const translations = {
     dsFileReady: "文件已就绪",
 
     // Product cost breakdown
-    costBreakdownTitle: "成本明细",
-    chinaShippingLabel: "国内运费（NZD）",
-    intlFreightLabel: "国际运费（NZD）",
-    packagingLabel: "包装费（NZD）",
-    platformFeeLabel: "平台/支付手续费（NZD）",
     totalLandedCostLabel: "落地总成本",
+    shippingPerUnitLabel: "每件运费",
+    shippingFromBatch: "来自当前批次",
+    shippingNoBatch: "暂无运费批次 — 每件 NZ$0.00",
+    shippingBatchTitle: "运费批次",
+    shippingBatchSubtitle: "输入总运费和发货数量，系统自动按件分摊到所有产品",
+    shippingTotalCost: "总运费（纽币）",
+    shippingTotalQty: "总发货数量",
+    shippingNotes: "备注（可选）",
+    shippingAddBatch: "添加批次",
+    shippingCurrentRate: "当前费率",
+    shippingBatchAdded: "运费批次已添加",
+    shippingBatchDeleted: "运费批次已删除",
+    shippingBatchEmpty: "暂无运费批次",
+    shippingBatchHistory: "批次历史",
     colLandedCost: "落地成本",
 
     // Tax Report

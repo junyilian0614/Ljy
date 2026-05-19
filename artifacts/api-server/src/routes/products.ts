@@ -9,24 +9,24 @@ import {
   RecordSaleParams,
   RecordSaleBody,
 } from "@workspace/api-zod";
+import { getLatestShippingPerUnit } from "./shipping-batches";
 
 const router: IRouter = Router();
 
 function r2(n: number) { return Math.round(n * 100) / 100; }
 
-function toProductResponse(row: typeof productsTable.$inferSelect) {
-  const costRmb            = parseFloat(row.costRmb);
-  const exchangeRate       = parseFloat(row.exchangeRate);
-  const sellingPrice       = parseFloat(row.sellingPrice);
-  const chinaShipping      = parseFloat(row.chinaShipping ?? "0");
-  const internationalFreight = parseFloat(row.internationalFreight ?? "0");
-  const packaging          = parseFloat(row.packaging ?? "0");
-  const platformFee        = parseFloat(row.platformFee ?? "0");
+function toProductResponse(
+  row: typeof productsTable.$inferSelect,
+  shippingPerUnit: number,
+) {
+  const costRmb      = parseFloat(row.costRmb);
+  const exchangeRate = parseFloat(row.exchangeRate);
+  const sellingPrice = parseFloat(row.sellingPrice);
 
-  const costNzd        = exchangeRate > 0 ? costRmb / exchangeRate : 0;
-  const totalLandedCost = costNzd + chinaShipping + internationalFreight + packaging + platformFee;
-  const profitPerUnit  = sellingPrice - totalLandedCost;
-  const profitMargin   = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
+  const costNzd         = exchangeRate > 0 ? costRmb / exchangeRate : 0;
+  const totalLandedCost = costNzd + shippingPerUnit;
+  const profitPerUnit   = sellingPrice - totalLandedCost;
+  const profitMargin    = sellingPrice > 0 ? (profitPerUnit / sellingPrice) * 100 : 0;
 
   return {
     id: row.id,
@@ -34,23 +34,23 @@ function toProductResponse(row: typeof productsTable.$inferSelect) {
     sku: row.sku,
     costRmb,
     exchangeRate,
-    costNzd:              r2(costNzd),
-    chinaShipping:        r2(chinaShipping),
-    internationalFreight: r2(internationalFreight),
-    packaging:            r2(packaging),
-    platformFee:          r2(platformFee),
-    totalLandedCost:      r2(totalLandedCost),
+    costNzd:         r2(costNzd),
+    shippingPerUnit: r2(shippingPerUnit),
+    totalLandedCost: r2(totalLandedCost),
     sellingPrice,
-    stockQuantity: row.stockQuantity,
-    profitPerUnit:  r2(profitPerUnit),
-    profitMargin:   r2(profitMargin),
-    createdAt: row.createdAt.toISOString(),
+    stockQuantity:   row.stockQuantity,
+    profitPerUnit:   r2(profitPerUnit),
+    profitMargin:    r2(profitMargin),
+    createdAt:       row.createdAt.toISOString(),
   };
 }
 
 router.get("/products", async (_req, res): Promise<void> => {
-  const rows = await db.select().from(productsTable).orderBy(productsTable.name);
-  res.json(rows.map(toProductResponse));
+  const [rows, shippingPerUnit] = await Promise.all([
+    db.select().from(productsTable).orderBy(productsTable.name),
+    getLatestShippingPerUnit(),
+  ]);
+  res.json(rows.map((r) => toProductResponse(r, shippingPerUnit)));
 });
 
 router.post("/products", async (req, res): Promise<void> => {
@@ -60,7 +60,7 @@ router.post("/products", async (req, res): Promise<void> => {
     return;
   }
 
-  const { name, sku, costRmb, exchangeRate, chinaShipping, internationalFreight, packaging, platformFee, sellingPrice, stockQuantity } = parsed.data;
+  const { name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity } = parsed.data;
 
   const [row] = await db
     .insert(productsTable)
@@ -69,16 +69,17 @@ router.post("/products", async (req, res): Promise<void> => {
       sku,
       costRmb:              String(costRmb),
       exchangeRate:         String(exchangeRate),
-      chinaShipping:        String(chinaShipping ?? 0),
-      internationalFreight: String(internationalFreight ?? 0),
-      packaging:            String(packaging ?? 0),
-      platformFee:          String(platformFee ?? 0),
+      chinaShipping:        "0",
+      internationalFreight: "0",
+      packaging:            "0",
+      platformFee:          "0",
       sellingPrice:         String(sellingPrice),
       stockQuantity,
     })
     .returning();
 
-  res.status(201).json(toProductResponse(row));
+  const shippingPerUnit = await getLatestShippingPerUnit();
+  res.status(201).json(toProductResponse(row, shippingPerUnit));
 });
 
 router.put("/products/:id", async (req, res): Promise<void> => {
@@ -95,20 +96,16 @@ router.put("/products/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const { name, sku, costRmb, exchangeRate, chinaShipping, internationalFreight, packaging, platformFee, sellingPrice, stockQuantity } = parsed.data;
+  const { name, sku, costRmb, exchangeRate, sellingPrice, stockQuantity } = parsed.data;
 
   const [row] = await db
     .update(productsTable)
     .set({
       name,
       sku,
-      costRmb:              String(costRmb),
-      exchangeRate:         String(exchangeRate),
-      chinaShipping:        String(chinaShipping ?? 0),
-      internationalFreight: String(internationalFreight ?? 0),
-      packaging:            String(packaging ?? 0),
-      platformFee:          String(platformFee ?? 0),
-      sellingPrice:         String(sellingPrice),
+      costRmb:      String(costRmb),
+      exchangeRate: String(exchangeRate),
+      sellingPrice: String(sellingPrice),
       stockQuantity,
     })
     .where(eq(productsTable.id, params.data.id))
@@ -119,7 +116,8 @@ router.put("/products/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(toProductResponse(row));
+  const shippingPerUnit = await getLatestShippingPerUnit();
+  res.json(toProductResponse(row, shippingPerUnit));
 });
 
 router.delete("/products/:id", async (req, res): Promise<void> => {
@@ -153,7 +151,7 @@ router.post("/products/:id/sell", async (req, res): Promise<void> => {
 
   const body = RecordSaleBody.safeParse(req.body);
   if (!body.success) {
-    res.status(400).json({ error: body.error.message });
+    res.status(400).json({ error: body.data });
     return;
   }
 
@@ -175,7 +173,7 @@ router.post("/products/:id/sell", async (req, res): Promise<void> => {
   }
 
   const sellingPrice = parseFloat(product.sellingPrice);
-  const saleAmount = sellingPrice * quantity;
+  const saleAmount   = sellingPrice * quantity;
 
   const [updatedProduct] = await db
     .update(productsTable)
@@ -186,28 +184,29 @@ router.post("/products/:id/sell", async (req, res): Promise<void> => {
   const [transaction] = await db
     .insert(transactionsTable)
     .values({
-      type: "income",
-      amount: String(saleAmount),
+      type:        "income",
+      amount:      String(saleAmount),
       description: `Sale: ${product.name} x${quantity}`,
-      category: "Sales",
+      category:    "Sales",
       date,
-      productId: product.id,
+      productId:   product.id,
       quantity,
     })
     .returning();
 
+  const shippingPerUnit = await getLatestShippingPerUnit();
   res.status(201).json({
-    product: toProductResponse(updatedProduct),
+    product: toProductResponse(updatedProduct, shippingPerUnit),
     transaction: {
-      id: transaction.id,
-      type: transaction.type,
-      amount: parseFloat(transaction.amount),
+      id:          transaction.id,
+      type:        transaction.type,
+      amount:      parseFloat(transaction.amount),
       description: transaction.description,
-      category: transaction.category,
-      date: transaction.date,
-      createdAt: transaction.createdAt.toISOString(),
-      productId: transaction.productId,
-      quantity: transaction.quantity,
+      category:    transaction.category,
+      date:        transaction.date,
+      createdAt:   transaction.createdAt.toISOString(),
+      productId:   transaction.productId,
+      quantity:    transaction.quantity,
     },
   });
 });

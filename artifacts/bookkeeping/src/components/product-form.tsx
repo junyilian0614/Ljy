@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useCreateProduct, useUpdateProduct, getListProductsQueryKey } from "@workspace/api-client-react";
+import { useCreateProduct, useUpdateProduct, useListShippingBatches, getListProductsQueryKey } from "@workspace/api-client-react";
 import type { Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -11,16 +11,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
 
 const productSchema = z.object({
-  name:                 z.string().min(1),
-  sku:                  z.string().min(1),
-  costRmb:              z.coerce.number().min(0),
-  exchangeRate:         z.coerce.number().min(0.0001),
-  chinaShipping:        z.coerce.number().min(0),
-  internationalFreight: z.coerce.number().min(0),
-  packaging:            z.coerce.number().min(0),
-  platformFee:          z.coerce.number().min(0),
-  sellingPrice:         z.coerce.number().min(0),
-  stockQuantity:        z.coerce.number().int().min(0),
+  name:          z.string().min(1),
+  sku:           z.string().min(1),
+  costRmb:       z.coerce.number().min(0),
+  exchangeRate:  z.coerce.number().min(0.0001),
+  sellingPrice:  z.coerce.number().min(0),
+  stockQuantity: z.coerce.number().int().min(0),
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -41,59 +37,49 @@ function NzdInput({ field, testId }: { field: object; testId?: string }) {
 }
 
 export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const { toast }    = useToast();
+  const queryClient  = useQueryClient();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
-  const t = useT();
+  const t            = useT();
+
+  const { data: batches = [] } = useListShippingBatches();
+  const latestBatch  = batches[0] ?? null;
+  const shippingPerUnit = latestBatch?.shippingPerUnit ?? 0;
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: product ? {
-      name:                 product.name,
-      sku:                  product.sku,
-      costRmb:              product.costRmb,
-      exchangeRate:         product.exchangeRate,
-      chinaShipping:        product.chinaShipping,
-      internationalFreight: product.internationalFreight,
-      packaging:            product.packaging,
-      platformFee:          product.platformFee,
-      sellingPrice:         product.sellingPrice,
-      stockQuantity:        product.stockQuantity,
+      name:          product.name,
+      sku:           product.sku,
+      costRmb:       product.costRmb,
+      exchangeRate:  product.exchangeRate,
+      sellingPrice:  product.sellingPrice,
+      stockQuantity: product.stockQuantity,
     } : {
       name: "", sku: "",
       costRmb: 0, exchangeRate: 4.85,
-      chinaShipping: 0, internationalFreight: 0,
-      packaging: 0, platformFee: 0,
       sellingPrice: 0, stockQuantity: 0,
     },
   });
 
-  const costRmb              = form.watch("costRmb") || 0;
-  const exchangeRate         = form.watch("exchangeRate") || 1;
-  const chinaShipping        = form.watch("chinaShipping") || 0;
-  const internationalFreight = form.watch("internationalFreight") || 0;
-  const packaging            = form.watch("packaging") || 0;
-  const platformFee          = form.watch("platformFee") || 0;
-  const sellingPrice         = form.watch("sellingPrice") || 0;
+  const costRmb     = form.watch("costRmb") || 0;
+  const exchangeRate = form.watch("exchangeRate") || 1;
+  const sellingPrice = form.watch("sellingPrice") || 0;
 
   const costNzd         = exchangeRate > 0 ? costRmb / exchangeRate : 0;
-  const totalLandedCost = costNzd + chinaShipping + internationalFreight + packaging + platformFee;
+  const totalLandedCost = costNzd + shippingPerUnit;
   const profitUnit      = sellingPrice - totalLandedCost;
   const margin          = sellingPrice > 0 ? (profitUnit / sellingPrice) * 100 : 0;
 
   const onSubmit = (data: ProductFormValues) => {
     const payload = {
-      name:                 data.name,
-      sku:                  data.sku,
-      costRmb:              data.costRmb,
-      exchangeRate:         data.exchangeRate,
-      chinaShipping:        data.chinaShipping,
-      internationalFreight: data.internationalFreight,
-      packaging:            data.packaging,
-      platformFee:          data.platformFee,
-      sellingPrice:         data.sellingPrice,
-      stockQuantity:        data.stockQuantity,
+      name:          data.name,
+      sku:           data.sku,
+      costRmb:       data.costRmb,
+      exchangeRate:  data.exchangeRate,
+      sellingPrice:  data.sellingPrice,
+      stockQuantity: data.stockQuantity,
     };
 
     if (product) {
@@ -164,53 +150,23 @@ export function ProductForm({ product, onSuccess, onCancel }: ProductFormProps) 
           )} />
         </div>
 
-        {/* Cost breakdown section */}
+        {/* Cost summary */}
         <div className="rounded-xl border border-border/60 bg-muted/20 overflow-hidden">
-          <p className="px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b border-border/40 bg-muted/30">
-            {t.costBreakdownTitle}
-          </p>
-          <div className="p-4 space-y-3">
-
-            {/* Computed product cost (read-only) */}
-            <div className="flex items-center justify-between text-sm">
+          <div className="px-4 py-3 space-y-2 text-sm">
+            <div className="flex items-center justify-between">
               <span className="text-muted-foreground">{t.costNzdLabel}</span>
               <span className="font-medium tabular-nums">NZ${costNzd.toFixed(2)}</span>
             </div>
-
-            {/* Editable cost lines */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <FormField control={form.control} name="chinaShipping" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs">{t.chinaShippingLabel}</FormLabel>
-                  <FormControl><NzdInput field={field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="internationalFreight" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs">{t.intlFreightLabel}</FormLabel>
-                  <FormControl><NzdInput field={field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="packaging" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs">{t.packagingLabel}</FormLabel>
-                  <FormControl><NzdInput field={field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="platformFee" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs">{t.platformFeeLabel}</FormLabel>
-                  <FormControl><NzdInput field={field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">
+                {t.shippingPerUnitLabel}
+                <span className="ml-1 text-xs opacity-60">({t.shippingFromBatch})</span>
+              </span>
+              <span className={`font-medium tabular-nums ${shippingPerUnit > 0 ? "text-foreground" : "text-muted-foreground"}`}>
+                NZ${shippingPerUnit.toFixed(2)}
+              </span>
             </div>
-
-            {/* Total landed cost */}
-            <div className="flex items-center justify-between pt-2 mt-1 border-t border-border/40 text-sm font-semibold">
+            <div className="flex items-center justify-between pt-2 mt-1 border-t border-border/40 font-semibold">
               <span>{t.totalLandedCostLabel}</span>
               <span className="tabular-nums">NZ${totalLandedCost.toFixed(2)}</span>
             </div>

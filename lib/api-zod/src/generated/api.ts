@@ -77,10 +77,7 @@ export const ListProductsResponseItem = zod.object({
   "costRmb": zod.number(),
   "exchangeRate": zod.number(),
   "costNzd": zod.number(),
-  "chinaShipping": zod.number(),
-  "internationalFreight": zod.number(),
-  "packaging": zod.number(),
-  "platformFee": zod.number(),
+  "shippingPerUnit": zod.number(),
   "totalLandedCost": zod.number(),
   "sellingPrice": zod.number(),
   "stockQuantity": zod.number(),
@@ -99,10 +96,6 @@ export const CreateProductBody = zod.object({
   "sku": zod.string(),
   "costRmb": zod.number(),
   "exchangeRate": zod.number(),
-  "chinaShipping": zod.number().optional(),
-  "internationalFreight": zod.number().optional(),
-  "packaging": zod.number().optional(),
-  "platformFee": zod.number().optional(),
   "sellingPrice": zod.number(),
   "stockQuantity": zod.number()
 })
@@ -120,10 +113,6 @@ export const UpdateProductBody = zod.object({
   "sku": zod.string(),
   "costRmb": zod.number(),
   "exchangeRate": zod.number(),
-  "chinaShipping": zod.number().optional(),
-  "internationalFreight": zod.number().optional(),
-  "packaging": zod.number().optional(),
-  "platformFee": zod.number().optional(),
   "sellingPrice": zod.number(),
   "stockQuantity": zod.number()
 })
@@ -135,10 +124,7 @@ export const UpdateProductResponse = zod.object({
   "costRmb": zod.number(),
   "exchangeRate": zod.number(),
   "costNzd": zod.number(),
-  "chinaShipping": zod.number(),
-  "internationalFreight": zod.number(),
-  "packaging": zod.number(),
-  "platformFee": zod.number(),
+  "shippingPerUnit": zod.number(),
   "totalLandedCost": zod.number(),
   "sellingPrice": zod.number(),
   "stockQuantity": zod.number(),
@@ -166,6 +152,38 @@ export const RecordSaleParams = zod.object({
 export const RecordSaleBody = zod.object({
   "quantity": zod.number(),
   "date": zod.string()
+})
+
+
+/**
+ * @summary List all shipping batches (newest first)
+ */
+export const ListShippingBatchesResponseItem = zod.object({
+  "id": zod.number(),
+  "totalCostNzd": zod.number(),
+  "totalQuantity": zod.number(),
+  "shippingPerUnit": zod.number(),
+  "notes": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListShippingBatchesResponse = zod.array(ListShippingBatchesResponseItem)
+
+
+/**
+ * @summary Create a new shipping batch
+ */
+export const CreateShippingBatchBody = zod.object({
+  "totalCostNzd": zod.number(),
+  "totalQuantity": zod.number(),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary Delete a shipping batch
+ */
+export const DeleteShippingBatchParams = zod.object({
+  "id": zod.coerce.number()
 })
 
 
