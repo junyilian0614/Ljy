@@ -1,9 +1,17 @@
 import { useMemo } from "react";
-import { useListProducts, useListTransactions } from "@workspace/api-client-react";
+import { useListProducts, useListTransactions, type Product } from "@workspace/api-client-react";
 import { formatCurrency } from "@/lib/format";
-import { TrendingUp, TrendingDown, AlertTriangle, Star, PackageX } from "lucide-react";
+import { TrendingUp, TrendingDown, AlertTriangle, Star, PackageX, Lightbulb } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/lib/i18n";
+import {
+  getSuggestion,
+  getMedian,
+  SUGGESTION_STYLES,
+  type SuggestionKey,
+} from "@/lib/suggestions";
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
 
 function Badge({ variant }: { variant: "best" | "high" | "low" | "danger" }) {
   const t = useT();
@@ -24,6 +32,37 @@ function Badge({ variant }: { variant: "best" | "high" | "low" | "danger" }) {
       {labels[variant]}
     </span>
   );
+}
+
+function SuggestionPill({ suggKey }: { suggKey: SuggestionKey }) {
+  const t = useT();
+  if (!suggKey) return null;
+  const style = SUGGESTION_STYLES[suggKey];
+  const labels: Record<SuggestionKey, string> = {
+    scale: t.suggScale,
+    increase_price: t.suggIncreasePrice,
+    improve_marketing: t.suggImproveMarketing,
+    consider_removing: t.suggConsiderRemoving,
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${style.bg} ${style.text} ${style.border}`}
+    >
+      {labels[suggKey]}
+    </span>
+  );
+}
+
+function SuggestionDesc({ suggKey }: { suggKey: SuggestionKey }) {
+  const t = useT();
+  if (!suggKey) return null;
+  const descs: Record<SuggestionKey, string> = {
+    scale: t.suggScaleDesc,
+    increase_price: t.suggIncreasePriceDesc,
+    improve_marketing: t.suggImproveMarketingDesc,
+    consider_removing: t.suggConsiderRemovingDesc,
+  };
+  return <span className="text-xs text-muted-foreground">{descs[suggKey]}</span>;
 }
 
 function MarginBar({ value }: { value: number }) {
@@ -92,13 +131,14 @@ function LoadingRows() {
   );
 }
 
+// ─── page ────────────────────────────────────────────────────────────────────
+
 export default function ProfitAnalysis() {
   const t = useT();
   const { data: products = [], isLoading: loadingProducts } = useListProducts();
   const { data: transactions = [], isLoading: loadingTx } = useListTransactions();
   const isLoading = loadingProducts || loadingTx;
 
-  // Units sold per product from transactions
   const unitsSoldMap = useMemo(() => {
     const map: Record<number, number> = {};
     for (const tx of transactions) {
@@ -109,7 +149,6 @@ export default function ProfitAnalysis() {
     return map;
   }, [transactions]);
 
-  // Revenue per product from transactions
   const revenueMap = useMemo(() => {
     const map: Record<number, number> = {};
     for (const tx of transactions) {
@@ -119,6 +158,11 @@ export default function ProfitAnalysis() {
     }
     return map;
   }, [transactions]);
+
+  const medianSales = useMemo(
+    () => getMedian(products.map((p) => unitsSoldMap[p.id] ?? 0)),
+    [products, unitsSoldMap]
+  );
 
   const byMarginDesc = useMemo(
     () => [...products].sort((a, b) => b.profitMargin - a.profitMargin),
@@ -158,6 +202,27 @@ export default function ProfitAnalysis() {
     [products, unitsSoldMap]
   );
 
+  // All products with a suggestion, sorted by priority
+  const PRIORITY: Record<SuggestionKey, number> = {
+    consider_removing: 0,
+    increase_price: 1,
+    improve_marketing: 2,
+    scale: 3,
+  };
+
+  const suggestions = useMemo(
+    () =>
+      products
+        .map((p) => ({
+          product: p,
+          key: getSuggestion(p.profitMargin, unitsSoldMap[p.id] ?? 0, medianSales),
+          unitsSold: unitsSoldMap[p.id] ?? 0,
+        }))
+        .filter((s): s is { product: Product; key: SuggestionKey; unitsSold: number } => s.key !== null)
+        .sort((a, b) => (PRIORITY[a.key] ?? 99) - (PRIORITY[b.key] ?? 99)),
+    [products, unitsSoldMap, medianSales]
+  );
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -166,8 +231,39 @@ export default function ProfitAnalysis() {
         <p className="text-sm text-muted-foreground mt-1">{t.profitAnalysisSubtitle}</p>
       </div>
 
+      {/* ── Smart Suggestions (full width) ── */}
+      <SectionCard
+        icon={<Lightbulb className="h-4 w-4 text-yellow-600" />}
+        title={t.suggSectionTitle}
+        subtitle={t.suggSectionSubtitle}
+        accent="bg-yellow-50"
+      >
+        {isLoading ? (
+          <LoadingRows />
+        ) : suggestions.length === 0 ? (
+          <EmptyState message={t.paNoData} sub={t.paNoDataDesc} />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {suggestions.map(({ product, key }) => (
+              <div
+                key={product.id}
+                className="flex items-start gap-3 p-3 rounded-lg bg-muted/30 border border-border/30"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{product.name}</p>
+                  <SuggestionDesc suggKey={key} />
+                </div>
+                <SuggestionPill suggKey={key} />
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
+
+      {/* ── 2-column grid ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Top Profit Products */}
+
+        {/* Top Profit */}
         <SectionCard
           icon={<Star className="h-4 w-4 text-amber-600" />}
           title={t.paTopProfit}
@@ -198,9 +294,7 @@ export default function ProfitAnalysis() {
                         {i > 0 && p.profitMargin >= 40 && <Badge variant="high" />}
                       </div>
                     </td>
-                    <td className="py-2.5 pr-2">
-                      <MarginBar value={p.profitMargin} />
-                    </td>
+                    <td className="py-2.5 pr-2"><MarginBar value={p.profitMargin} /></td>
                     <td className="py-2.5 text-right text-xs font-semibold text-income tabular-nums">
                       +{formatCurrency(p.profitPerUnit)}
                     </td>
@@ -211,7 +305,7 @@ export default function ProfitAnalysis() {
           )}
         </SectionCard>
 
-        {/* Best Selling Products */}
+        {/* Best Selling */}
         <SectionCard
           icon={<TrendingUp className="h-4 w-4 text-emerald-600" />}
           title={t.paBestSelling}
@@ -254,7 +348,7 @@ export default function ProfitAnalysis() {
           )}
         </SectionCard>
 
-        {/* Low Profit Products */}
+        {/* Low Profit */}
         <SectionCard
           icon={<TrendingDown className="h-4 w-4 text-orange-500" />}
           title={t.paLowProfit}
@@ -284,9 +378,7 @@ export default function ProfitAnalysis() {
                         <Badge variant="low" />
                       </div>
                     </td>
-                    <td className="py-2.5 pr-2">
-                      <MarginBar value={p.profitMargin} />
-                    </td>
+                    <td className="py-2.5 pr-2"><MarginBar value={p.profitMargin} /></td>
                     <td className="py-2.5 text-right text-xs font-semibold text-expense tabular-nums">
                       +{formatCurrency(p.profitPerUnit)}
                     </td>
@@ -297,7 +389,7 @@ export default function ProfitAnalysis() {
           )}
         </SectionCard>
 
-        {/* Danger Products */}
+        {/* Danger */}
         <SectionCard
           icon={<AlertTriangle className="h-4 w-4 text-red-500" />}
           title={t.paDanger}
@@ -331,15 +423,14 @@ export default function ProfitAnalysis() {
                     <td className="py-2.5 text-right text-xs font-semibold tabular-nums">
                       {unitsSoldMap[p.id] ?? 0}
                     </td>
-                    <td className="py-2.5 pl-3">
-                      <MarginBar value={p.profitMargin} />
-                    </td>
+                    <td className="py-2.5 pl-3"><MarginBar value={p.profitMargin} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
         </SectionCard>
+
       </div>
     </div>
   );

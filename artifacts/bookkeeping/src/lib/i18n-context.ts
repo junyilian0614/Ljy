@@ -214,6 +214,20 @@ export const translations = {
     paNoSalesData: "No sales recorded yet",
     paAllGood: "All good!",
     paAllGoodDesc: "No products in this category right now.",
+
+    // Smart Suggestions
+    suggSectionTitle: "Smart Suggestions",
+    suggSectionSubtitle: "Auto-generated advice based on sales and profit data",
+    suggScale: "Scale this product",
+    suggScaleDesc: "High sales & high profit — keep growing",
+    suggIncreasePrice: "Increase price",
+    suggIncreasePriceDesc: "High sales but low margin — price is too low",
+    suggImproveMarketing: "Improve marketing",
+    suggImproveMarketingDesc: "Good profit but low sales — needs more exposure",
+    suggConsiderRemoving: "Consider removing",
+    suggConsiderRemovingDesc: "Low sales and low profit — review this product",
+    suggNone: "Stable",
+    suggNoProducts: "No products to analyse yet",
   },
 
   zh: {
@@ -427,6 +441,20 @@ export const translations = {
     paNoSalesData: "暂无销售记录",
     paAllGood: "一切正常！",
     paAllGoodDesc: "当前没有此类产品。",
+
+    // Smart Suggestions
+    suggSectionTitle: "智能建议",
+    suggSectionSubtitle: "基于销售量与利润率自动生成的运营建议",
+    suggScale: "扩大规模",
+    suggScaleDesc: "销量高且利润高 — 继续增长",
+    suggIncreasePrice: "提高价格",
+    suggIncreasePriceDesc: "销量高但利润低 — 价格偏低",
+    suggImproveMarketing: "加强营销",
+    suggImproveMarketingDesc: "利润好但销量低 — 需要更多曝光",
+    suggConsiderRemoving: "考虑下架",
+    suggConsiderRemovingDesc: "销量低且利润低 — 建议重新评估",
+    suggNone: "稳定",
+    suggNoProducts: "暂无产品可分析",
   },
 } as const;
 

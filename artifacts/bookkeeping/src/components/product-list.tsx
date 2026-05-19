@@ -1,4 +1,4 @@
-import { useListProducts, useDeleteProduct, getListProductsQueryKey } from "@workspace/api-client-react";
+import { useListProducts, useDeleteProduct, useListTransactions, getListProductsQueryKey } from "@workspace/api-client-react";
 import type { Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,15 +14,36 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Edit, ShoppingCart, Trash2, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ProductForm } from "./product-form";
 import { SaleForm } from "./sale-form";
 import { PricingDialog } from "./pricing-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n";
+import { getSuggestion, getMedian, SUGGESTION_STYLES, type SuggestionKey } from "@/lib/suggestions";
+
+function SuggestionChip({ suggKey }: { suggKey: SuggestionKey }) {
+  const t = useT();
+  if (!suggKey) return null;
+  const style = SUGGESTION_STYLES[suggKey];
+  const labels: Record<SuggestionKey, string> = {
+    scale: t.suggScale,
+    increase_price: t.suggIncreasePrice,
+    improve_marketing: t.suggImproveMarketing,
+    consider_removing: t.suggConsiderRemoving,
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${style.bg} ${style.text} ${style.border}`}
+    >
+      {labels[suggKey]}
+    </span>
+  );
+}
 
 export function ProductList() {
-  const { data: products, isLoading } = useListProducts();
+  const { data: products, isLoading: loadingProducts } = useListProducts();
+  const { data: transactions = [] } = useListTransactions();
   const deleteProduct = useDeleteProduct();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -33,7 +54,22 @@ export function ProductList() {
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
   const [pricingProduct, setPricingProduct] = useState<Product | null>(null);
 
-  if (isLoading) {
+  const unitsSoldMap = useMemo(() => {
+    const map: Record<number, number> = {};
+    for (const tx of transactions) {
+      if (tx.productId != null && tx.quantity != null && tx.type === "income") {
+        map[tx.productId] = (map[tx.productId] ?? 0) + tx.quantity;
+      }
+    }
+    return map;
+  }, [transactions]);
+
+  const medianSales = useMemo(() => {
+    if (!products) return 0;
+    return getMedian(products.map((p) => unitsSoldMap[p.id] ?? 0));
+  }, [products, unitsSoldMap]);
+
+  if (loadingProducts) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-full" />
@@ -93,10 +129,20 @@ export function ProductList() {
                 product.profitMargin < 10 ? "text-amber-500 font-medium" :
                 "text-income font-medium";
               const profitClass = product.profitPerUnit < 0 ? "text-destructive font-medium" : "text-income font-medium";
+              const suggestion = getSuggestion(
+                product.profitMargin,
+                unitsSoldMap[product.id] ?? 0,
+                medianSales
+              );
 
               return (
                 <TableRow key={product.id} data-testid={`row-product-${product.id}`}>
-                  <TableCell className="font-medium">{product.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex flex-col gap-1">
+                      <span>{product.name}</span>
+                      {suggestion && <SuggestionChip suggKey={suggestion} />}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-muted-foreground text-xs">{product.sku}</TableCell>
                   <TableCell className="text-right tabular-nums">¥{product.costRmb.toFixed(2)}</TableCell>
                   <TableCell className="text-right tabular-nums">NZ${product.costNzd.toFixed(2)}</TableCell>
