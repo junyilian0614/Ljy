@@ -9,78 +9,54 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { lang, setLang, t } = useLanguage();
 
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground pb-12">
-      <header className="border-b border-border/40 bg-card/70 backdrop-blur-sm sticky top-0 z-10 shadow-sm">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between max-w-5xl">
-          <div className="flex items-center gap-6">
+    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col">
+      {/* Header — sticks to top, respects iOS notch via safe-top */}
+      <header
+        className="border-b border-border/40 bg-card/80 backdrop-blur-md sticky top-0 z-10 shadow-sm safe-top"
+      >
+        <div className="px-4 h-14 flex items-center justify-between max-w-5xl mx-auto">
+          <div className="flex items-center gap-4 min-w-0">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2.5 shrink-0 hover:opacity-90 transition-opacity">
-              <PawIcon size={36} />
-              <div className="hidden sm:block">
-                <h1 className="font-serif text-lg font-semibold leading-tight">{t.appName}</h1>
-                <p className="text-xs text-muted-foreground leading-tight">{t.appSubtitle}</p>
+            <Link href="/" className="flex items-center gap-2 shrink-0 hover:opacity-90 transition-opacity">
+              <PawIcon size={34} />
+              <div className="hidden sm:block leading-tight">
+                <p className="font-serif text-base font-semibold leading-tight">{t.appName}</p>
+                <p className="text-[11px] text-muted-foreground leading-tight">{t.appSubtitle}</p>
               </div>
             </Link>
 
-            <nav className="flex items-center gap-1">
-              <Link
-                href="/"
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                  location === "/"
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-                data-testid="nav-dashboard"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                {t.navDashboard}
-              </Link>
-              <Link
-                href="/transactions"
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                  location === "/transactions"
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-                data-testid="nav-transactions"
-              >
-                <BookOpen className="w-4 h-4" />
-                {t.navTransactions}
-              </Link>
-              <Link
-                href="/profit-analysis"
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                  location === "/profit-analysis"
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-                data-testid="nav-profit-analysis"
-              >
-                <TrendingUp className="w-4 h-4" />
-                {t.navProfitAnalysis}
-              </Link>
-              <Link
-                href="/inventory"
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                  location === "/inventory"
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-                data-testid="nav-inventory"
-              >
-                <Package className="w-4 h-4" />
-                {t.navInventory}
-              </Link>
+            {/* Nav */}
+            <nav className="flex items-center gap-0.5 overflow-x-auto scrollbar-none">
+              {[
+                { href: "/",               label: t.navDashboard,      icon: <LayoutDashboard className="w-4 h-4 shrink-0" />, testId: "nav-dashboard" },
+                { href: "/transactions",   label: t.navTransactions,   icon: <BookOpen className="w-4 h-4 shrink-0" />,       testId: "nav-transactions" },
+                { href: "/profit-analysis",label: t.navProfitAnalysis, icon: <TrendingUp className="w-4 h-4 shrink-0" />,    testId: "nav-profit-analysis" },
+                { href: "/inventory",      label: t.navInventory,      icon: <Package className="w-4 h-4 shrink-0" />,        testId: "nav-inventory" },
+              ].map(({ href, label, icon, testId }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap min-h-[40px] ${
+                    location === href
+                      ? "bg-primary/15 text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                  data-testid={testId}
+                >
+                  {icon}
+                  <span className="hidden sm:inline">{label}</span>
+                </Link>
+              ))}
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-muted-foreground hidden md:block">{t.appSubtitle}</span>
+          <div className="flex items-center gap-2 shrink-0 ml-2">
+            <span className="text-xs text-muted-foreground hidden lg:block">{t.appSubtitle}</span>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setLang(lang === "en" ? "zh" : "en")}
-              className="text-xs font-medium h-8 px-3 rounded-lg border-border/60"
+              className="text-xs font-medium h-9 px-3 rounded-xl border-border/60 min-w-[48px]"
               data-testid="button-lang-toggle"
             >
               {lang === "en" ? "中文" : "EN"}
@@ -89,7 +65,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-5xl">
+      {/* Main content — bottom padding covers iOS home indicator */}
+      <main className="flex-1 px-4 py-6 max-w-5xl mx-auto w-full safe-bottom">
         {children}
       </main>
     </div>
