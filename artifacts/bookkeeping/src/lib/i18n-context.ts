@@ -262,15 +262,12 @@ export const translations = {
     dsFileReady: "File ready",
 
     // Backup reminder
-    brNeverTitle: "No backup yet",
-    brNeverDesc: "Your data has never been backed up. Export a backup to keep it safe.",
-    brWarnTitle: "Backup overdue",
-    brWarnDesc: "Your last backup was {days} days ago. We recommend backing up every 7 days.",
-    brReminderTitle: "Backup reminder",
-    brReminderDesc: "Last backed up {days} days ago. Consider downloading a backup soon.",
+    brNeverTitle: "⚠️ No backup yet",
+    brWarnTitle: "⚠️ Backup overdue ({days}+ days)",
+    brReminderTitle: "🔔 Backup reminder",
     brBackupNow: "Back up now",
     brDismiss: "Dismiss",
-    brLastBackup: "Last backup",
+    brLastBackup: "Last:",
   },
 
   zh: {
@@ -532,15 +529,12 @@ export const translations = {
     dsFileReady: "文件已就绪",
 
     // Backup reminder
-    brNeverTitle: "尚未备份",
-    brNeverDesc: "您的数据从未备份过。建议立即导出备份以保障数据安全。",
-    brWarnTitle: "备份已过期",
-    brWarnDesc: "距上次备份已 {days} 天。建议每 7 天备份一次。",
-    brReminderTitle: "备份提醒",
-    brReminderDesc: "上次备份于 {days} 天前。建议尽快下载备份。",
+    brNeverTitle: "⚠️ 尚未备份",
+    brWarnTitle: "⚠️ 备份已过期（{days}+ 天）",
+    brReminderTitle: "🔔 备份提醒",
     brBackupNow: "立即备份",
     brDismiss: "忽略",
-    brLastBackup: "上次备份",
+    brLastBackup: "上次：",
   },
 } as const;
 
