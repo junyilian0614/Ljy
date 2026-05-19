@@ -2,7 +2,6 @@ import { Link, useLocation } from "wouter";
 import { Package, LayoutDashboard, BookOpen, TrendingUp } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { PawIcon } from "@/components/paw-icon";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -18,7 +17,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-4 min-w-0">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2 shrink-0 hover:opacity-90 transition-opacity">
-              <PawIcon size={34} />
+              <img
+                src="/logo.jpg"
+                alt="Spoiled Paws"
+                className="w-9 h-9 rounded-xl object-cover shadow-sm"
+              />
               <div className="hidden sm:block leading-tight">
                 <p className="font-serif text-base font-semibold leading-tight">{t.appName}</p>
                 <p className="text-[11px] text-muted-foreground leading-tight">{t.appSubtitle}</p>
