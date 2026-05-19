@@ -7,6 +7,7 @@ import Dashboard from "@/pages/dashboard";
 import Inventory from "@/pages/inventory";
 import Transactions from "@/pages/transactions";
 import ProfitAnalysis from "@/pages/profit-analysis";
+import MonthlySummary from "@/pages/monthly-summary";
 import DataSafety from "@/pages/data-safety";
 import TaxReport from "@/pages/tax-report";
 import { Layout } from "@/components/layout";
@@ -22,6 +23,7 @@ function Router() {
         <Route path="/inventory" component={Inventory} />
         <Route path="/transactions" component={Transactions} />
         <Route path="/profit-analysis" component={ProfitAnalysis} />
+        <Route path="/monthly-summary" component={MonthlySummary} />
         <Route path="/data" component={DataSafety} />
         <Route path="/tax-report" component={TaxReport} />
         <Route component={NotFound} />

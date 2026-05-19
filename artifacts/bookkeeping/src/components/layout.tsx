@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Package, LayoutDashboard, BookOpen, TrendingUp, ShieldCheck, Calculator } from "lucide-react";
+import { Package, LayoutDashboard, BookOpen, TrendingUp, ShieldCheck, Calculator, CalendarDays } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 
@@ -34,7 +34,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 { href: "/",               label: t.navDashboard,      icon: <LayoutDashboard className="w-4 h-4 shrink-0" />, testId: "nav-dashboard" },
                 { href: "/transactions",   label: t.navTransactions,   icon: <BookOpen className="w-4 h-4 shrink-0" />,       testId: "nav-transactions" },
                 { href: "/inventory",      label: t.navInventory,      icon: <Package className="w-4 h-4 shrink-0" />,        testId: "nav-inventory" },
-                { href: "/profit-analysis",label: t.navProfitAnalysis, icon: <TrendingUp className="w-4 h-4 shrink-0" />,    testId: "nav-profit-analysis" },
+                { href: "/profit-analysis",   label: t.navProfitAnalysis,   icon: <TrendingUp className="w-4 h-4 shrink-0" />,    testId: "nav-profit-analysis" },
+                { href: "/monthly-summary",  label: t.navMonthlySummary,   icon: <CalendarDays className="w-4 h-4 shrink-0" />, testId: "nav-monthly-summary" },
                 { href: "/tax-report",     label: t.navTax,            icon: <Calculator className="w-4 h-4 shrink-0" />,     testId: "nav-tax" },
                 { href: "/data",           label: t.navData,           icon: <ShieldCheck className="w-4 h-4 shrink-0" />,    testId: "nav-data" },
               ].map(({ href, label, icon, testId }) => (

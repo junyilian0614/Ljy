@@ -242,6 +242,28 @@ export const translations = {
 
     // Profit Analysis page
     navProfitAnalysis: "Profit Analysis",
+    navMonthlySummary: "Monthly",
+
+    // Monthly Summary page
+    monthlySummaryTitle: "Monthly Summary",
+    monthlySummarySubtitle: "Track seasonal patterns and business performance over time",
+    msRevenueTrend: "Revenue & Expenses",
+    msProfitTrend: "Net Profit Trend",
+    msLegendRevenue: "Revenue",
+    msLegendExpenses: "Expenses",
+    msLegendProfit: "Net Profit",
+    msColMonth: "Month",
+    msColRevenue: "Revenue",
+    msColExpenses: "Expenses",
+    msColNetProfit: "Net Profit",
+    msColTxCount: "Transactions",
+    msColBestProduct: "Best Seller",
+    msColLowestProduct: "Lowest Sales",
+    msNoData: "No transactions yet",
+    msNoDataDesc: "Add income and expense records to see monthly summaries.",
+    msNoSales: "No product sales",
+    msTotalMonths: (n: number) => `${n === 1 ? "month" : "months"} tracked`,
+
     profitAnalysisTitle: "Profit Analysis",
     profitAnalysisSubtitle: "Product performance overview",
     paTopProfit: "Top Profit Products",
@@ -617,6 +639,28 @@ export const translations = {
 
     // Profit Analysis page
     navProfitAnalysis: "利润分析",
+    navMonthlySummary: "月度",
+
+    // Monthly Summary page
+    monthlySummaryTitle: "月度汇总",
+    monthlySummarySubtitle: "追踪季节性规律和业务表现趋势",
+    msRevenueTrend: "收支趋势",
+    msProfitTrend: "净利润趋势",
+    msLegendRevenue: "收入",
+    msLegendExpenses: "支出",
+    msLegendProfit: "净利润",
+    msColMonth: "月份",
+    msColRevenue: "收入",
+    msColExpenses: "支出",
+    msColNetProfit: "净利润",
+    msColTxCount: "交易数",
+    msColBestProduct: "最佳产品",
+    msColLowestProduct: "最低销量",
+    msNoData: "暂无交易记录",
+    msNoDataDesc: "添加收支记录以查看月度汇总。",
+    msNoSales: "无产品销售",
+    msTotalMonths: (_n: number) => "个月已记录",
+
     profitAnalysisTitle: "利润分析",
     profitAnalysisSubtitle: "产品盈利表现概览",
     paTopProfit: "高利润产品",
