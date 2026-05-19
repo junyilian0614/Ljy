@@ -110,6 +110,61 @@ const translations = {
     priceLabelLow: "Price Too Low",
     priceLabelGood: "Good Price",
     priceLabelHigh: "High Profit",
+
+    // Export dialog
+    exportTitle: "Export Data",
+    exportWhatLabel: "What to export",
+    exportScopeAll: "All Data",
+    exportScopeProducts: "Products",
+    exportScopeTransactions: "Transactions",
+    exportFormatLabel: "File format",
+    exportFormatExcel: "Excel",
+    exportFormatCsv: "CSV",
+    exportRows: "rows",
+    exportDownload: "Download",
+
+    // Import dialog
+    importTitle: "Import Data",
+    importTypeLabel: "What to import",
+    importDropLabel: "Drop file here or click to browse",
+    importDropHint: "Supports .csv, .xlsx, .xls files",
+    importTemplateHint: "First row must be column headers",
+    importParseError: "Could not read file. Please check the format.",
+    importRows: "rows",
+    importMoreRows: "more rows not shown",
+    importMapLabel: "Map your columns to the expected fields",
+    importMapSelectPlaceholder: "— select column —",
+    importBack: "Back",
+    importPreview: "Preview",
+    importPreviewLabel: "Preview of data to import",
+    importPreviewOf: "of",
+    importConfirm: "Import",
+    importingLabel: "Importing records...",
+    importDoneLabel: "records imported successfully",
+    importDoneErrors: "rows failed and were skipped",
+    importAgain: "Import Another File",
+    importClose: "Done",
+    importStep1: "Upload",
+    importStep2: "Map",
+    importStep3: "Preview",
+    importStep4: "Import",
+
+    // Import field labels
+    importField_name: "Product Name",
+    importField_sku: "SKU",
+    importField_costRmb: "Cost (RMB)",
+    importField_exchangeRate: "Exchange Rate",
+    importField_sellingPrice: "Selling Price",
+    importField_stockQuantity: "Stock Qty",
+    importField_type: "Type (income/expense)",
+    importField_amount: "Amount",
+    importField_description: "Description",
+    importField_category: "Category",
+    importField_date: "Date",
+
+    // Import/Export buttons
+    btnImport: "Import",
+    btnExport: "Export Data",
   },
 
   zh: {
@@ -219,6 +274,61 @@ const translations = {
     priceLabelLow: "价格偏低",
     priceLabelGood: "价格合适",
     priceLabelHigh: "高利润",
+
+    // Export dialog
+    exportTitle: "导出数据",
+    exportWhatLabel: "导出内容",
+    exportScopeAll: "全部数据",
+    exportScopeProducts: "产品",
+    exportScopeTransactions: "交易记录",
+    exportFormatLabel: "文件格式",
+    exportFormatExcel: "Excel",
+    exportFormatCsv: "CSV",
+    exportRows: "条",
+    exportDownload: "下载",
+
+    // Import dialog
+    importTitle: "导入数据",
+    importTypeLabel: "导入类型",
+    importDropLabel: "拖拽文件到此处或点击选择",
+    importDropHint: "支持 .csv、.xlsx、.xls 格式",
+    importTemplateHint: "第一行必须为列标题",
+    importParseError: "无法读取文件，请检查格式。",
+    importRows: "条",
+    importMoreRows: "条未显示",
+    importMapLabel: "将文件列映射到对应字段",
+    importMapSelectPlaceholder: "— 选择列 —",
+    importBack: "返回",
+    importPreview: "预览",
+    importPreviewLabel: "导入数据预览",
+    importPreviewOf: "/",
+    importConfirm: "导入",
+    importingLabel: "正在导入...",
+    importDoneLabel: "条记录导入成功",
+    importDoneErrors: "条失败已跳过",
+    importAgain: "再次导入",
+    importClose: "完成",
+    importStep1: "上传",
+    importStep2: "映射",
+    importStep3: "预览",
+    importStep4: "导入",
+
+    // Import field labels
+    importField_name: "产品名称",
+    importField_sku: "货号",
+    importField_costRmb: "成本（元）",
+    importField_exchangeRate: "汇率",
+    importField_sellingPrice: "售价",
+    importField_stockQuantity: "库存",
+    importField_type: "类型（income/expense）",
+    importField_amount: "金额",
+    importField_description: "描述",
+    importField_category: "分类",
+    importField_date: "日期",
+
+    // Import/Export buttons
+    btnImport: "导入",
+    btnExport: "导出数据",
   },
 } as const;
 
@@ -251,7 +361,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t: translations[lang] }}>
+    <LanguageContext.Provider value={{ lang, setLang, t: translations[lang] as unknown as Translations }}>
       {children}
     </LanguageContext.Provider>
   );
