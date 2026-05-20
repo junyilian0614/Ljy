@@ -28,25 +28,51 @@ import {
   Link2,
   Plus,
   Minus,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 
 /* ── Types ────────────────────────────────────────────────── */
 
+type Platform = "taobao" | "tmall" | "1688" | "alibaba" | "aliexpress" | "manual";
+
 interface InvoiceItem {
   name: string;
+  specifications?: string | null;
   quantity: number;
-  unitCost: number;
-  subtotal?: number | null;
+  unitPrice: number;
+  itemTotal?: number | null;
 }
 
 interface ParsedInvoice {
+  platform: Platform;
   supplierName?: string | null;
+  shopName?: string | null;
+  orderNumber?: string | null;
   orderDate?: string | null;
+  paymentTime?: string | null;
+  paymentMethod?: string | null;
   currency?: string;
-  totalPaid?: number | null;
+  productTotal?: number | null;
   chinaShipping?: number | null;
+  discounts?: number | null;
+  totalPaid?: number | null;
   items: InvoiceItem[];
+}
+
+interface EditableHeader {
+  supplierName: string;
+  shopName: string;
+  orderNumber: string;
+  orderDate: string;
+  paymentTime: string;
+  paymentMethod: string;
+  currency: string;
+  productTotal: string;
+  chinaShipping: string;
+  discounts: string;
+  totalPaid: string;
 }
 
 type ItemAction = "create" | "link" | "skip";
@@ -55,6 +81,7 @@ interface ItemState {
   action: ItemAction;
   linkedProductId: number | null;
   editedName: string;
+  editedSpecs: string;
   editedQty: number;
   editedUnitCost: number;
 }
@@ -65,9 +92,19 @@ interface DoneStats {
   created: number;
   linked: number;
   errors: number;
+  pdfPath: string | null;
 }
 
-/* ── Matching ─────────────────────────────────────────────── */
+/* ── Helpers ──────────────────────────────────────────────── */
+
+const PLATFORM_COLORS: Record<Platform, string> = {
+  taobao: "bg-orange-100 text-orange-700 border-orange-200",
+  tmall: "bg-red-100 text-red-700 border-red-200",
+  "1688": "bg-blue-100 text-blue-700 border-blue-200",
+  alibaba: "bg-orange-100 text-orange-700 border-orange-200",
+  aliexpress: "bg-red-100 text-red-700 border-red-200",
+  manual: "bg-muted text-muted-foreground border-border",
+};
 
 function normalize(s: string) {
   return s.toLowerCase().replace(/[^\w\u4e00-\u9fff]+/g, " ").trim();
@@ -76,27 +113,54 @@ function normalize(s: string) {
 function findBestMatch(name: string, products: Product[]): Product | undefined {
   const n = normalize(name);
   const nWords = n.split(/\s+/).filter((w) => w.length > 1);
-
   for (const p of products) {
     const pn = normalize(p.name);
     if (pn === n || pn.includes(n) || n.includes(pn)) return p;
   }
-
   let bestScore = 0;
   let best: Product | undefined;
   for (const p of products) {
-    const pWords = normalize(p.name)
-      .split(/\s+/)
-      .filter((w) => w.length > 1);
-    const overlap = nWords.filter((w) =>
-      pWords.some((pw) => pw.includes(w) || w.includes(pw))
-    ).length;
-    if (overlap > bestScore && overlap >= 2) {
-      bestScore = overlap;
-      best = p;
-    }
+    const pWords = normalize(p.name).split(/\s+/).filter((w) => w.length > 1);
+    const overlap = nWords.filter((w) => pWords.some((pw) => pw.includes(w) || w.includes(pw))).length;
+    if (overlap > bestScore && overlap >= 2) { bestScore = overlap; best = p; }
   }
   return best;
+}
+
+function invoiceToHeader(inv: ParsedInvoice): EditableHeader {
+  return {
+    supplierName: inv.supplierName ?? "",
+    shopName: inv.shopName ?? "",
+    orderNumber: inv.orderNumber ?? "",
+    orderDate: inv.orderDate ?? "",
+    paymentTime: inv.paymentTime ?? "",
+    paymentMethod: inv.paymentMethod ?? "",
+    currency: inv.currency ?? "CNY",
+    productTotal: inv.productTotal != null ? String(inv.productTotal) : "",
+    chinaShipping: inv.chinaShipping != null ? String(inv.chinaShipping) : "",
+    discounts: inv.discounts != null ? String(inv.discounts) : "",
+    totalPaid: inv.totalPaid != null ? String(inv.totalPaid) : "",
+  };
+}
+
+async function uploadPdfToStorage(file: File): Promise<string | null> {
+  try {
+    const metaRes = await fetch("/api/storage/uploads/request-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+    });
+    if (!metaRes.ok) return null;
+    const { uploadURL, objectPath } = (await metaRes.json()) as { uploadURL: string; objectPath: string };
+    const uploadRes = await fetch(uploadURL, {
+      method: "PUT",
+      body: file,
+      headers: { "Content-Type": file.type },
+    });
+    return uploadRes.ok ? objectPath : null;
+  } catch {
+    return null;
+  }
 }
 
 /* ── Dialog ───────────────────────────────────────────────── */
@@ -115,32 +179,41 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
   const products: Product[] = productsResp ?? [];
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pdfFileRef = useRef<File | null>(null);
+
   const [isDragging, setIsDragging] = useState(false);
   const [step, setStep] = useState<Step>("upload");
-  const [invoice, setInvoice] = useState<ParsedInvoice | null>(null);
+  const [platform, setPlatform] = useState<Platform>("manual");
+  const [header, setHeader] = useState<EditableHeader | null>(null);
+  const [headerExpanded, setHeaderExpanded] = useState(false);
   const [itemStates, setItemStates] = useState<ItemState[]>([]);
   const [exchangeRate, setExchangeRate] = useState("4.85");
   const [batchMonth, setBatchMonth] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
   });
   const [parseError, setParseError] = useState<string | null>(null);
   const [doneStats, setDoneStats] = useState<DoneStats | null>(null);
+  const [rawItems, setRawItems] = useState<InvoiceItem[]>([]);
 
   /* ── Helpers ── */
 
   const reset = () => {
     setStep("upload");
-    setInvoice(null);
+    setPlatform("manual");
+    setHeader(null);
+    setHeaderExpanded(false);
     setItemStates([]);
     setParseError(null);
     setDoneStats(null);
+    setRawItems([]);
+    pdfFileRef.current = null;
   };
 
-  const handleClose = () => {
-    reset();
-    onClose();
-  };
+  const handleClose = () => { reset(); onClose(); };
+
+  const patchHeader = (patch: Partial<EditableHeader>) =>
+    setHeader((h) => (h ? { ...h, ...patch } : h));
 
   const buildItemStates = (items: InvoiceItem[]): ItemState[] =>
     items.map((item) => {
@@ -149,15 +222,16 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
         action: match ? "link" : "create",
         linkedProductId: match?.id ?? null,
         editedName: item.name,
+        editedSpecs: item.specifications ?? "",
         editedQty: item.quantity,
-        editedUnitCost: item.unitCost,
+        editedUnitCost: item.unitPrice,
       };
     });
 
   const updateItem = (i: number, patch: Partial<ItemState>) =>
     setItemStates((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
 
-  /* ── PDF upload & parse ── */
+  /* ── PDF parse ── */
 
   const processFile = useCallback(
     async (file: File) => {
@@ -165,24 +239,36 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
         setParseError(t.invoiceParseError);
         return;
       }
+      pdfFileRef.current = file;
       setStep("parsing");
       setParseError(null);
 
+      // Start PDF upload in background
+      const pdfUploadPromise = uploadPdfToStorage(file);
+
       const form = new FormData();
       form.append("pdf", file);
-
       try {
         const resp = await fetch("/api/invoices/parse", { method: "POST", body: form });
         if (!resp.ok) {
-          const body = await resp.json().catch(() => ({}));
-          setParseError((body as { error?: string }).error ?? t.invoiceParseError);
+          const body = await resp.json().catch(() => ({})) as { error?: string };
+          setParseError(body.error ?? t.invoiceParseError);
           setStep("upload");
           return;
         }
         const data: ParsedInvoice = await resp.json();
-        setInvoice(data);
+        setPlatform(data.platform ?? "manual");
+        setHeader(invoiceToHeader(data));
+        setRawItems(data.items);
         setItemStates(buildItemStates(data.items));
         setStep("preview");
+
+        // Store upload promise result for use in done screen
+        pdfUploadPromise.then((path) => {
+          if (path) {
+            setDoneStats((prev) => prev ? { ...prev, pdfPath: path } : null);
+          }
+        });
       } catch {
         setParseError(t.invoiceParseError);
         setStep("upload");
@@ -204,7 +290,9 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
   const activeItems = itemStates.filter((s) => s.action !== "skip");
 
   const runImport = async () => {
-    if (!invoice) return;
+    if (!header) return;
+    const pdfUploadFinal = pdfFileRef.current ? uploadPdfToStorage(pdfFileRef.current) : Promise.resolve(null);
+
     setStep("done");
     let created = 0;
     let linked = 0;
@@ -213,17 +301,19 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
 
     for (let i = 0; i < itemStates.length; i++) {
       const state = itemStates[i];
-      const raw = invoice.items[i];
-      if (!raw || state.action === "skip") continue;
+      if (state.action === "skip") continue;
 
       try {
         if (state.action === "create") {
           await new Promise<void>((resolve, reject) => {
             const sku = `IMP-${Date.now()}-${i}`;
+            const nameWithSpecs = state.editedSpecs
+              ? `${state.editedName} (${state.editedSpecs})`
+              : state.editedName;
             createProduct.mutate(
               {
                 data: {
-                  name: state.editedName || raw.name,
+                  name: nameWithSpecs || rawItems[i]?.name || "Imported Product",
                   sku,
                   costRmb: state.editedUnitCost,
                   exchangeRate: rate,
@@ -265,17 +355,24 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
 
     queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetSummaryQueryKey() });
-    setDoneStats({ created, linked, errors });
+
+    const pdfPath = await pdfUploadFinal;
+    setDoneStats({ created, linked, errors, pdfPath });
   };
+
+  /* ── Platform label ── */
+
+  const platformLabel = t[`invoicePlatform_${platform}` as keyof typeof t] as string ?? platform;
+  const currencySymbol = header?.currency === "CNY" || !header?.currency ? "¥" : "$";
 
   /* ── Render ── */
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
-      <DialogContent className="sm:max-w-[680px] max-h-[92vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[700px] max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
+            <FileText className="h-5 w-5 text-primary shrink-0" />
             {t.invoiceImportTitle}
           </DialogTitle>
           {step === "upload" && (
@@ -289,9 +386,21 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
             {parseError && (
               <div className="flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                {parseError}
+                <span>{parseError}</span>
               </div>
             )}
+
+            {/* Platform badges */}
+            <div className="flex flex-wrap gap-1.5 justify-center">
+              {(["1688", "taobao", "tmall", "alibaba", "aliexpress", "manual"] as Platform[]).map((p) => (
+                <span
+                  key={p}
+                  className={`text-xs px-2 py-0.5 rounded-full border font-medium ${PLATFORM_COLORS[p]}`}
+                >
+                  {t[`invoicePlatform_${p}` as keyof typeof t] as string}
+                </span>
+              ))}
+            </div>
 
             <div
               onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
@@ -325,44 +434,88 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
 
         {/* ── PARSING ── */}
         {step === "parsing" && (
-          <div className="flex flex-col items-center gap-4 py-10">
+          <div className="flex flex-col items-center gap-4 py-12">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="text-sm font-medium">{t.invoiceParsing}</p>
           </div>
         )}
 
         {/* ── PREVIEW ── */}
-        {step === "preview" && invoice && (
-          <div className="space-y-5">
-            {/* Invoice header */}
-            <div className="rounded-xl border bg-muted/30 p-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-              {invoice.supplierName && (
-                <div>
-                  <span className="text-muted-foreground text-xs">{t.invoiceSupplier}</span>
-                  <p className="font-medium truncate">{invoice.supplierName}</p>
-                </div>
+        {step === "preview" && header && (
+          <div className="space-y-4">
+            {/* Platform badge */}
+            <div className="flex items-center gap-2">
+              <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${PLATFORM_COLORS[platform]}`}>
+                {platformLabel}
+              </span>
+              {header.orderNumber && (
+                <span className="text-xs text-muted-foreground font-mono"># {header.orderNumber}</span>
               )}
-              {invoice.orderDate && (
-                <div>
-                  <span className="text-muted-foreground text-xs">{t.invoiceOrderDate}</span>
-                  <p className="font-medium">{invoice.orderDate}</p>
-                </div>
-              )}
-              {invoice.totalPaid != null && (
-                <div>
-                  <span className="text-muted-foreground text-xs">{t.invoiceTotalPaid}</span>
-                  <p className="font-medium">¥{invoice.totalPaid.toFixed(2)}</p>
-                </div>
-              )}
-              {invoice.chinaShipping != null && invoice.chinaShipping > 0 && (
-                <div>
-                  <span className="text-muted-foreground text-xs">{t.invoiceChinaShipping}</span>
-                  <p className="font-medium">¥{invoice.chinaShipping.toFixed(2)}</p>
+            </div>
+
+            {/* Editable header (collapsible) */}
+            <div className="rounded-xl border overflow-hidden">
+              <button
+                className="w-full flex items-center justify-between px-4 py-2.5 bg-muted/40 text-sm font-medium hover:bg-muted/60 transition-colors"
+                onClick={() => setHeaderExpanded((v) => !v)}
+              >
+                <span>{t.invoiceEditHeader}</span>
+                {headerExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
+
+              {/* Summary row — always visible */}
+              <div className="px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-sm">
+                {header.supplierName || header.shopName ? (
+                  <div className="col-span-2">
+                    <p className="text-xs text-muted-foreground">{header.shopName ? t.invoiceShopName : t.invoiceSupplier}</p>
+                    <p className="font-medium truncate">{header.shopName || header.supplierName}</p>
+                  </div>
+                ) : null}
+                {header.orderDate && (
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t.invoiceOrderDate}</p>
+                    <p className="font-medium">{header.orderDate}</p>
+                  </div>
+                )}
+                {header.totalPaid && (
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t.invoiceTotalPaid}</p>
+                    <p className="font-medium text-expense">{currencySymbol}{header.totalPaid}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Expanded editable fields */}
+              {headerExpanded && (
+                <div className="border-t px-4 py-3 grid grid-cols-2 gap-3">
+                  {([
+                    ["supplierName", t.invoiceSupplier],
+                    ["shopName", t.invoiceShopName],
+                    ["orderNumber", t.invoiceOrderNumber],
+                    ["orderDate", t.invoiceOrderDate],
+                    ["paymentTime", t.invoicePaymentTime],
+                    ["paymentMethod", t.invoicePaymentMethod],
+                    ["currency", t.invoiceCurrency],
+                    ["productTotal", t.invoiceProductTotal],
+                    ["chinaShipping", t.invoiceChinaShipping],
+                    ["discounts", t.invoiceDiscounts],
+                    ["totalPaid", t.invoiceTotalPaid],
+                  ] as [keyof EditableHeader, string][]).map(([field, label]) => (
+                    <div key={field} className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{label}</Label>
+                      <Input
+                        value={header[field]}
+                        onChange={(e) => patchHeader({ [field]: e.target.value })}
+                        className="h-8 text-sm"
+                        placeholder="—"
+                      />
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
 
-            {/* Settings row */}
+            {/* Import settings */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">{t.invoiceExchangeRate}</Label>
@@ -388,12 +541,14 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
 
             {/* Items */}
             <div>
-              <p className="text-sm font-medium mb-2">{t.invoiceItemsHeading}</p>
-              {invoice.items.length === 0 ? (
+              <p className="text-sm font-medium mb-2">
+                {t.invoiceItemsHeading} ({rawItems.length})
+              </p>
+              {rawItems.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4 text-center">{t.invoiceNoItems}</p>
               ) : (
                 <div className="space-y-2">
-                  {invoice.items.map((item, i) => {
+                  {rawItems.map((item, i) => {
                     const state = itemStates[i];
                     if (!state) return null;
                     const suggested = findBestMatch(item.name, products);
@@ -405,16 +560,27 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
                           state.action === "skip" ? "opacity-50 bg-muted/20" : "bg-card"
                         }`}
                       >
-                        {/* Product name + qty/cost */}
-                        <div className="flex items-start gap-2">
-                          <div className="flex-1 min-w-0">
-                            <input
-                              value={state.editedName}
-                              onChange={(e) => updateItem(i, { editedName: e.target.value })}
-                              className="w-full font-medium bg-transparent border-0 border-b border-border/40 focus:outline-none focus:border-primary text-sm pb-0.5 truncate"
-                              disabled={state.action === "skip"}
-                            />
-                          </div>
+                        {/* Product name */}
+                        <input
+                          value={state.editedName}
+                          onChange={(e) => updateItem(i, { editedName: e.target.value })}
+                          disabled={state.action === "skip"}
+                          placeholder={t.invoiceColProduct}
+                          className="w-full font-medium bg-transparent border-0 border-b border-border/40 focus:outline-none focus:border-primary text-sm pb-0.5"
+                        />
+
+                        {/* Specs + qty + price row */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {/* Specs */}
+                          <input
+                            value={state.editedSpecs}
+                            onChange={(e) => updateItem(i, { editedSpecs: e.target.value })}
+                            disabled={state.action === "skip"}
+                            placeholder={t.invoiceColSpecs}
+                            className="flex-1 min-w-[100px] text-xs bg-transparent border border-border/40 rounded px-2 py-1 focus:outline-none focus:border-primary text-muted-foreground"
+                          />
+
+                          {/* Qty stepper */}
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               onClick={() => updateItem(i, { editedQty: Math.max(1, state.editedQty - 1) })}
@@ -438,8 +604,11 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
                             >
                               <Plus className="w-3 h-3" />
                             </button>
-                            <span className="text-muted-foreground ml-1">×</span>
-                            <span className="text-muted-foreground text-xs">¥</span>
+                          </div>
+
+                          {/* Unit price */}
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <span className="text-xs text-muted-foreground">{currencySymbol}</span>
                             <input
                               type="number"
                               min="0"
@@ -452,11 +621,10 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
                           </div>
                         </div>
 
-                        {/* Suggestion banner */}
+                        {/* Match suggestion */}
                         {suggested && state.action !== "skip" && (
                           <p className="text-xs text-amber-700 bg-amber-50 rounded px-2 py-1">
-                            {t.invoiceMatchSuggestion}{" "}
-                            <span className="font-medium">{suggested.name}</span>
+                            {t.invoiceMatchSuggestion} <span className="font-medium">{suggested.name}</span>
                           </p>
                         )}
 
@@ -478,6 +646,7 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
                             }
                             icon={<Link2 className="w-3 h-3" />}
                             label={t.invoiceActionLink}
+                            disabled={products.length === 0}
                           />
                           <ActionBtn
                             active={state.action === "skip"}
@@ -488,7 +657,7 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
                           />
                         </div>
 
-                        {/* Product selector when linking */}
+                        {/* Product selector for link */}
                         {state.action === "link" && (
                           <select
                             value={state.linkedProductId ?? ""}
@@ -500,7 +669,7 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
                             <option value="">{t.invoiceSelectProduct}</option>
                             {products.map((p) => (
                               <option key={p.id} value={p.id}>
-                                {p.name} (stock: {p.stockQuantity})
+                                {p.name} — stock: {p.stockQuantity}
                               </option>
                             ))}
                           </select>
@@ -512,7 +681,7 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
               )}
             </div>
 
-            {/* Note */}
+            {/* Selling price note */}
             <p className="text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-2">
               {t.invoiceSellingPriceNote}
             </p>
@@ -575,6 +744,12 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
                       {doneStats.errors} {t.invoiceDoneErrors}
                     </p>
                   )}
+                  {doneStats.pdfPath && (
+                    <p className="text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
+                      <FileText className="h-3 w-3" />
+                      {t.invoicePdfSaved}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex gap-2 justify-center">
@@ -593,7 +768,7 @@ export function InvoiceImportDialog({ open, onClose }: Props) {
   );
 }
 
-/* ── Small sub-component ─────────────────────────────────── */
+/* ── Action button sub-component ──────────────────────────── */
 
 function ActionBtn({
   active,
@@ -601,12 +776,14 @@ function ActionBtn({
   icon,
   label,
   variant = "primary",
+  disabled = false,
 }: {
   active: boolean;
   onClick: () => void;
   icon: React.ReactNode;
   label: string;
   variant?: "primary" | "muted";
+  disabled?: boolean;
 }) {
   const activeClass =
     variant === "muted"
@@ -615,7 +792,8 @@ function ActionBtn({
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-1 px-2 py-1 rounded-md border text-xs font-medium transition-all ${
+      disabled={disabled}
+      className={`flex items-center gap-1 px-2 py-1 rounded-md border text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
         active ? activeClass : "border-border text-muted-foreground hover:bg-muted"
       }`}
     >
