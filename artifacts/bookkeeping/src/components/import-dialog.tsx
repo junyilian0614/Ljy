@@ -74,6 +74,7 @@ interface InvoiceItem {
 
 interface ParsedInvoice {
   platform: Platform;
+  extractionMethod?: "text" | "ocr";
   supplierName?: string | null;
   shopName?: string | null;
   orderNumber?: string | null;
@@ -384,6 +385,7 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
   const [isDraggingPDF, setIsDraggingPDF] = useState(false);
   const [pdfStep, setPdfStep] = useState<PdfStep>("upload");
   const [platform, setPlatform] = useState<Platform>("manual");
+  const [ocrMode, setOcrMode] = useState(false);
   const [header, setHeader] = useState<EditableHeader | null>(null);
   const [rawItems, setRawItems] = useState<InvoiceItem[]>([]);
   const [itemStates, setItemStates] = useState<ItemState[]>([]);
@@ -405,6 +407,7 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
   const resetPDF = () => {
     setPdfStep("upload");
     setPlatform("manual");
+    setOcrMode(false);
     setHeader(null);
     setRawItems([]);
     setItemStates([]);
@@ -440,6 +443,7 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
         }
         const data: ParsedInvoice = await resp.json();
         setPlatform(data.platform ?? "manual");
+        setOcrMode(data.extractionMethod === "ocr");
         setHeader(invoiceToHeader(data));
         setRawItems(data.items);
         setItemStates(buildItemStates(data.items, products));
@@ -857,8 +861,14 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
             {/* ── Step 2: Invoice Details (editable header) ── */}
             {pdfStep === "details" && header && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${PLATFORM_COLORS[platform]}`}>{platformLabel}</span>
+                  {ocrMode && (
+                    <span className="text-xs px-2.5 py-1 rounded-full border font-medium bg-violet-50 text-violet-700 border-violet-200 flex items-center gap-1">
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-violet-400" />
+                      {t.invoiceOcrBadge}
+                    </span>
+                  )}
                   {header.orderNumber && <span className="text-xs text-muted-foreground font-mono"># {header.orderNumber}</span>}
                 </div>
                 <p className="text-sm font-medium">{t.invoiceEditHeader}</p>
