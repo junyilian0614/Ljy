@@ -3,17 +3,15 @@ import { ProductForm } from "@/components/product-form";
 import { ShippingBatchPanel } from "@/components/shipping-batch-panel";
 import { ExportDialog } from "@/components/export-dialog";
 import { ImportDialog } from "@/components/import-dialog";
-import { InvoiceImportDialog } from "@/components/invoice-import-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Plus, Upload, Download, FileText } from "lucide-react";
+import { Plus, Upload, Download } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 
 export default function Inventory() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
-  const [isInvoiceImportOpen, setIsInvoiceImportOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const t = useT();
 
@@ -26,16 +24,6 @@ export default function Inventory() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="outline"
-            className="gap-2"
-            onClick={() => setIsInvoiceImportOpen(true)}
-            data-testid="button-import-invoice"
-          >
-            <FileText className="w-4 h-4" />
-            {t.invoiceImportBtn}
-          </Button>
-
           <Button
             variant="outline"
             className="gap-2"
@@ -78,7 +66,6 @@ export default function Inventory() {
       <ProductList />
 
       <ImportDialog open={isImportOpen} onClose={() => setIsImportOpen(false)} />
-      <InvoiceImportDialog open={isInvoiceImportOpen} onClose={() => setIsInvoiceImportOpen(false)} />
       <ExportDialog open={isExportOpen} onClose={() => setIsExportOpen(false)} />
     </div>
   );

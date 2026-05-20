@@ -252,6 +252,24 @@ export const translations = {
     invoiceSellingPriceNote: "Selling price set to $0 — update each product in Inventory after import.",
     invoicePdfSaved: "PDF saved as receipt reference.",
 
+    // Unified import dialog — tabs + PDF wizard extras
+    importTabSpreadsheet: "Spreadsheet",
+    importTabPdf: "Supplier PDF",
+    invoicePdfStep1: "Upload",
+    invoicePdfStep2: "Details",
+    invoicePdfStep3: "Products",
+    invoicePdfStep4: "Settings",
+    invoicePdfStep5: "Done",
+    invoiceBatchWarning: "No shipping batch for this month — allocated shipping will be ¥0 until you create one.",
+    invoiceBatchFound: "Shipping batch found — cost will be allocated automatically.",
+    invoiceCreateExpense: "Create expense transaction",
+    invoiceCreateExpenseHint: "Records this purchase in Transactions for tax and profit reports.",
+    invoiceExpenseCategory: "Category",
+    invoiceShippingExpense: "Create separate shipping expense",
+    invoiceCategoryInventoryPurchase: "Inventory Purchase",
+    invoiceCategoryFreight: "International Freight",
+    invoiceDoneTransactions: "expense transactions created",
+
     // Import field labels
     importField_name: "Product Name",
     importField_sku: "SKU",
@@ -696,6 +714,24 @@ export const translations = {
     invoiceImportAnother: "再次导入",
     invoiceSellingPriceNote: "售价已设为 $0，导入后请在库存页面逐一更新。",
     invoicePdfSaved: "PDF 已保存为凭证参考。",
+
+    // Unified import dialog — tabs + PDF wizard extras
+    importTabSpreadsheet: "表格导入",
+    importTabPdf: "供应商发票",
+    invoicePdfStep1: "上传",
+    invoicePdfStep2: "发票详情",
+    invoicePdfStep3: "商品匹配",
+    invoicePdfStep4: "设置",
+    invoicePdfStep5: "完成",
+    invoiceBatchWarning: "该月份暂无运费批次 — 已分配运费为 ¥0，请先创建批次。",
+    invoiceBatchFound: "已找到运费批次 — 运费将自动分配。",
+    invoiceCreateExpense: "创建采购支出记录",
+    invoiceCreateExpenseHint: "在账目中记录本次采购，用于税务及利润报告。",
+    invoiceExpenseCategory: "支出类别",
+    invoiceShippingExpense: "单独创建运费支出记录",
+    invoiceCategoryInventoryPurchase: "库存采购",
+    invoiceCategoryFreight: "国际运费",
+    invoiceDoneTransactions: "条支出记录已创建",
 
     // Import field labels
     importField_name: "产品名称",

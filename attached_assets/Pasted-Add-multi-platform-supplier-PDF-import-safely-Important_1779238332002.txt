@@ -1,0 +1,129 @@
+Add multi-platform supplier PDF import safely.
+
+Important:
+Do NOT replace existing import system.
+Keep current CSV / XLSX / XLS import working exactly as before.
+
+Add a new tab inside Import modal:
+
+1. Spreadsheet Import
+- Keep existing CSV / Excel import here
+
+2. Supplier PDF Import
+- New feature for supplier invoices / order PDFs
+
+Supported supplier PDF platforms:
+- 1688
+- Taobao
+- Tmall
+- Alibaba
+- AliExpress
+- Manual supplier invoice
+
+When a PDF is uploaded, detect platform if possible.
+
+For 1688 PDF, extract:
+- platform = 1688
+- supplier name
+- order number
+- order date
+- product names
+- specifications
+- quantity
+- unit price RMB
+- product subtotal RMB
+- domestic China shipping RMB
+- discounts
+- final paid amount RMB
+
+For Taobao / Tmall PDF, extract:
+- platform = Taobao / Tmall
+- shop name
+- order number
+- created time
+- payment time
+- product names
+- variants/specifications
+- quantity
+- unit price RMB
+- product subtotal RMB
+- shipping fee RMB
+- coupons / red packet / discounts
+- final paid amount RMB
+- payment method if available
+
+Import flow must be a wizard:
+
+Step 1: Upload PDF
+Step 2: Extract and preview data
+Step 3: User edits / confirms extracted fields
+Step 4: Match products:
+- Create new product
+- Match existing inventory product
+- Skip item
+Step 5: Assign purchase month / shipping batch month
+Step 6: Save import
+
+Important rules:
+- Never save extracted PDF data automatically
+- Always show preview first
+- User must confirm before importing
+- If extraction fails, allow manual entry
+- Keep original PDF as receipt/reference if possible
+
+Product model updates:
+Add optional fields only:
+- supplierPlatform
+- supplierName
+- supplierOrderNumber
+- purchaseMonth
+- receiptFileName
+- receiptReference
+- originalRmbAmount
+- discountApplied
+
+All new fields must be optional with safe fallback values.
+Do not crash old products if these fields are missing.
+
+Shipping batch integration:
+- During import, allow user to choose purchase month
+- If matching monthly shipping batch exists, use it for allocated shipping
+- If no batch exists, show warning:
+  “No shipping batch found for this month”
+- Set allocated shipping to 0 until batch is created
+
+Tax integration:
+- Imported supplier purchases should create an expense transaction with category:
+  Inventory Purchase
+- Domestic China shipping can be category:
+  International Freight or Inventory Purchase depending on user selection
+- Keep category dropdown working
+
+UI requirements:
+- Keep mobile friendly
+- Use step-by-step wizard, not one crowded page
+- Keep bilingual English / Chinese
+- Keep all existing features working:
+  Dashboard
+  Transactions
+  Inventory
+  Profit Analysis
+  Monthly Summary
+  Tax Report
+  Data Safety
+  Import/Export
+  Shipping Batch
+  Smart Pricing
+  Business Suggestions
+
+Testing:
+After implementation, test:
+- Old CSV import still works
+- Old Excel import still works
+- Manual product add still works
+- Existing products still load
+- PDF import preview works
+- Cancel PDF import does not change data
+- Confirm PDF import creates/updates products correctly
+- Tax report still works
+- No TypeScript/runtime errors
