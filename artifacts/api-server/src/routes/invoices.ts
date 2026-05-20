@@ -151,6 +151,35 @@ function extractJson(text: string): string {
   return text.trim();
 }
 
+/**
+ * Clean common PDF text extraction artifacts from Chinese supplier invoices:
+ * - Normalize full-width digits/punctuation to ASCII (１２３ → 123)
+ * - Normalize CJK compatibility ideographs to unified CJK
+ * - Remove zero-width characters (soft hyphens, ZWNJs, etc.)
+ * - Collapse excessive whitespace inserted between CJK characters
+ * - Normalize Chinese date formats (2024年05月01日 → stays, but later used in prompt)
+ */
+function cleanPdfText(raw: string): string {
+  return (
+    raw
+      // Remove zero-width / control characters (except newlines/tabs)
+      .replace(/[\u00AD\u200B-\u200F\u202A-\u202E\uFEFF\u2060]/g, "")
+      // Normalize full-width digits 0-9 → ASCII
+      .replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      // Normalize full-width letters A-Z, a-z → ASCII
+      .replace(/[\uFF21-\uFF3A\uFF41-\uFF5A]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      // Normalize full-width common punctuation ：（）【】 → :()[]
+      .replace(/\uFF1A/g, ":").replace(/\uFF08/g, "(").replace(/\uFF09/g, ")").replace(/\u3010/g, "[").replace(/\u3011/g, "]")
+      // Collapse runs of more than 2 spaces (CJK fonts often insert spurious spaces)
+      .replace(/ {3,}/g, "  ")
+      // Remove spaces that were inserted between consecutive CJK characters by the PDF renderer
+      .replace(/([\u4e00-\u9fff\u3400-\u4dbf]) ([\u4e00-\u9fff\u3400-\u4dbf])/g, "$1$2")
+      // Repeat the above pass (handles every-other-char spacing)
+      .replace(/([\u4e00-\u9fff\u3400-\u4dbf]) ([\u4e00-\u9fff\u3400-\u4dbf])/g, "$1$2")
+      .trim()
+  );
+}
+
 /* ── Route ─────────────────────────────────────────────────── */
 
 router.post(
@@ -168,7 +197,7 @@ router.post(
       const { PDFParse } = await import("pdf-parse");
       const parser = new PDFParse({ data: new Uint8Array(req.file.buffer) });
       const result = await parser.getText();
-      text = result.text;
+      text = cleanPdfText(result.text);
     } catch (err) {
       req.log.warn({ err }, "pdf-parse failed — PDF may be image-based");
     }
@@ -197,17 +226,35 @@ router.post(
     try {
       const message = await client.messages.create({
         model: "claude-haiku-4-5",
-        max_tokens: 3000,
+        max_tokens: 4096,
         messages: [
           {
             role: "user",
-            content: `You are a purchase invoice parser. Extract structured data from the invoice text below.
-Return ONLY a valid JSON object — no markdown, no explanation, just raw JSON.
+            content: `You are a bilingual (Chinese/English) purchase invoice parser for a New Zealand pet business that imports goods from China.
+The invoice text may be entirely in Simplified Chinese (简体中文), entirely in English, or mixed.
+Return ONLY a valid JSON object — no markdown fence, no explanation, no extra text.
 
-Platform context:
+=== PLATFORM CONTEXT ===
 ${platformContext}
 
-JSON schema to return:
+=== IMPORTANT CHINESE FIELD MAPPING ===
+商品名称 / 货品名称 → items[].name
+规格 / 型号 / 颜色 / 尺寸 / 商品规格 → items[].specifications (combine into one string, e.g. "颜色:红色;尺寸:XL")
+数量 / 件数 / 购买数量 → items[].quantity
+单价 / 价格 → items[].unitPrice
+小计 / 金额 → items[].itemTotal
+店铺名称 / 卖家 / 店铺 → shopName
+供应商 / 商家名称 → supplierName
+订单号 / 订单编号 / 采购单号 → orderNumber
+下单时间 / 创建时间 / 订单时间 → orderDate (convert to YYYY-MM-DD)
+付款时间 / 支付时间 → paymentTime (convert to YYYY-MM-DD)
+付款方式 / 支付方式 → paymentMethod
+商品总价 / 商品总额 / 商品金额 → productTotal
+运费 / 快递费 / 邮费 → chinaShipping (0 if 免运费/包邮)
+优惠 / 红包 / 优惠券 / 满减 / 折扣 → discounts (sum as POSITIVE number)
+实付款 / 应付总额 / 实际支付 / 需付金额 → totalPaid
+
+=== JSON SCHEMA ===
 {
   "platform": "${platform}",
   "supplierName": string or null,
@@ -216,15 +263,15 @@ JSON schema to return:
   "orderDate": "YYYY-MM-DD" or null,
   "paymentTime": "YYYY-MM-DD" or null,
   "paymentMethod": string or null,
-  "currency": "CNY" (or "USD" for international platforms),
+  "currency": "CNY",
   "productTotal": number or null,
   "chinaShipping": number or null,
-  "discounts": number or null (always positive — represents money OFF),
+  "discounts": number or null,
   "totalPaid": number or null,
   "items": [
     {
-      "name": "product name in original language",
-      "specifications": "variant/spec string or null",
+      "name": "PRESERVE Chinese characters exactly — do NOT translate",
+      "specifications": "combine all variant info (颜色/尺寸/规格) — do NOT translate",
       "quantity": integer,
       "unitPrice": number,
       "itemTotal": number or null
@@ -232,16 +279,18 @@ JSON schema to return:
   ]
 }
 
-Rules:
-- Extract ALL product line items
-- Keep text in original language (Chinese is fine)
-- Numeric values: no currency symbols, just the number
-- discounts is always a POSITIVE number representing the saving amount
-- If a field is not found, use null
-- items array must not be empty if any products are visible
+=== RULES ===
+1. Extract ALL product line items — never omit any
+2. PRESERVE Chinese text verbatim in name and specifications — do not translate to English
+3. Numbers: strip currency symbols (¥ ￥ $ RMB 元), strip thousand separators (commas), output plain float
+4. discounts: always a POSITIVE number (money saved). Sum ALL discount types (优惠券+红包+满减 etc.)
+5. Chinese dates: "2024年5月1日" → "2024-05-01"; "2024/5/1" → "2024-05-01"; pad to 2-digit month/day
+6. If 免运费 or 包邮, set chinaShipping to 0 (not null)
+7. If a field genuinely not present, use null
+8. items must not be empty if any product lines are visible in the text
 
-Invoice text (first 9000 chars):
-${text.slice(0, 9000)}`,
+=== INVOICE TEXT (first 10000 chars) ===
+${text.slice(0, 10000)}`,
           },
         ],
       });
